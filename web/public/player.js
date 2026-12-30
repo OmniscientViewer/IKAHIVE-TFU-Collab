@@ -301,15 +301,6 @@ function watchSrc(id,startAt){
   if(startAt>0)params.set("start",String(Math.floor(startAt)));
   return YT_ORIGIN+"/embed/"+encodeURIComponent(id)+"?"+params.toString();
 }
-function stamp(video){
-  const at=publishedMs(video);
-  if(Number.isFinite(at)){
-    const d=new Date(at);
-    const pad=n=>String(n).padStart(2,"0");
-    return d.getFullYear()+"."+pad(d.getMonth()+1)+"."+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());
-  }
-  return video.date?String(video.date).replaceAll("-","."):"";
-}
 function watchUrl(video){
   const direct=typeof video.url==="string"&&/^https:\/\//.test(video.url)?video.url:null;
   if(direct)return direct;
@@ -373,30 +364,89 @@ function mountWatchFrame(video,startAt){
   },12000);
 }
 
+const meta=window.ArchiveMeta;
+let navigator=null;
+
+function setNavigator(fn){navigator=fn}
+function navigate(tag){
+  if(!navigator)return;
+  if(navigator(tag.kind,tag.value)!==false)requestClose();
+}
+
+/* Original watch panel: title, date/time, keyword chips (group · members ·
+   channel · series), then the stored description with its own hashtags.
+   Collapsed view keeps four hashtag chips and four body lines behind one toggle. */
 function fillWatch(video){
-  dialog.classList.toggle("is-shorts",Boolean(video.shorts));
-  dialog.querySelector("#watch-title").textContent=video.title||"";
-  dialog.querySelector("#watch-group").textContent=video.group||"";
-  const meta=[video.channel,stamp(video),video.bucket||video.category].filter(Boolean);
-  dialog.querySelector("#watch-meta").textContent=meta.join(" · ");
+  const shorts=Boolean(video.shorts);
+  dialog.classList.toggle("is-shorts",shorts);
+  const split=meta.splitTitleHashtags(video.title||"");
+  dialog.querySelector("#watch-title").textContent=split.title||video.title||"";
+  const when=meta.stamp(video);
+  dialog.querySelector("#watch-date").textContent=when.date;
+  const timeNode=dialog.querySelector("#watch-time");
+  timeNode.textContent=when.time;
+  timeNode.hidden=!when.time;
   const tags=dialog.querySelector("#watch-tags");
   tags.replaceChildren();
-  const chips=[];
-  if(video.tab)chips.push({contents:"Contents",shorts:"Shorts",live:"Live",fan:"Fan Contents"}[video.tab]||video.tab);
-  if(video.platform&&video.tab==="live")chips.push(video.platform);
-  if(video.category&&video.category!==video.bucket)chips.push(video.category);
-  for(const name of video.members||[])chips.push(name);
-  for(const chip of chips.slice(0,10)){
-    const s=document.createElement("span");
-    s.className="watch-tag";s.textContent=chip;tags.append(s);
+  for(const tag of meta.playerTags(video)){
+    const chip=document.createElement("button");
+    chip.type="button";
+    chip.className="watch-tag";
+    chip.dataset.kind=tag.kind;
+    chip.textContent=tag.label;
+    if(tag.kind==="member")chip.style.setProperty("--tag-accent",meta.signatureColor(tag.value));
+    chip.addEventListener("click",event=>{event.preventDefault();navigate(tag)});
+    tags.append(chip);
   }
+  tags.hidden=!tags.childNodes.length;
+  const text=meta.description(video);
+  const hashtags=[...new Set([...meta.originalHashtags(video),...split.tags])];
+  const tagOnly=meta.descriptionTagOnly(text,hashtags);
   const desc=dialog.querySelector("#watch-desc");
-  const detail=[video.bucket,video.category].filter((x,i,a)=>x&&a.indexOf(x)===i).join(" · ");
-  desc.textContent=video.description||(detail?(video.group?video.group+" · ":"")+detail+(video.members&&video.members.length?" · "+video.members.join(", "):""):"");
+  desc.textContent=tagOnly.body;
+  desc.hidden=!tagOnly.body;
+  dialog.querySelector("#watch-note").hidden=!tagOnly.note;
+  const hash=dialog.querySelector("#watch-hash");
+  hash.replaceChildren();
+  for(const tag of hashtags){
+    const chip=document.createElement("span");
+    chip.textContent=tag;
+    chip.title=tag;
+    hash.append(chip);
+  }
+  hash.hidden=!hashtags.length;
+  dialog.querySelector("#watch-details").hidden=!tagOnly.body&&!hashtags.length&&!tagOnly.note;
+  resetDetails(hashtags.length);
+  const length=dialog.querySelector("#watch-length");
+  length.textContent=clock(video.duration||0);
+  length.hidden=!(video.duration>0);
   const src=dialog.querySelector("#watch-source");
   src.href=watchUrl(video);
   src.setAttribute("aria-label","YouTube 원문 열기");
   src.title="YouTube 원문 열기";
+}
+
+function resetDetails(hashCount){
+  const box=dialog.querySelector("#watch-details");
+  const more=dialog.querySelector("#watch-more");
+  box.classList.add("is-clamped");
+  more.hidden=true;
+  more.setAttribute("aria-expanded","false");
+  more.textContent="…더보기";
+  requestAnimationFrame(()=>{
+    const desc=dialog.querySelector("#watch-desc");
+    const clipped=!desc.hidden&&desc.scrollHeight>desc.clientHeight+1;
+    more.hidden=!(clipped||(hashCount||0)>meta.HASHTAG_PREVIEW_LIMIT);
+  });
+}
+
+function toggleDetails(){
+  const box=dialog.querySelector("#watch-details");
+  const more=dialog.querySelector("#watch-more");
+  const open=box.classList.contains("is-clamped");
+  box.classList.toggle("is-clamped",!open);
+  more.setAttribute("aria-expanded",String(open));
+  more.textContent=open?"접기":"…더보기";
 }
 
 function doClose(){
@@ -434,6 +484,7 @@ function init(){
   if(!dialog)return;
   host=dialog.querySelector("#watch-host");
   dialog.querySelector("#watch-close").addEventListener("click",requestClose);
+  dialog.querySelector("#watch-more").addEventListener("click",toggleDetails);
   dialog.querySelector("#watch-retry").addEventListener("click",()=>{
     if(current)mountWatchFrame(current,0);
   });
@@ -459,6 +510,7 @@ window.CollabPlayer={
   stopAll:stopAll,
   open:open,
   close:requestClose,
+  setNavigator:setNavigator,
   newBadge:newBadge,
   refreshBadges:refreshBadges,
   isNewUpload:isNewUpload,

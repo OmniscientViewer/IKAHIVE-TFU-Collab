@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icons/collab-192-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=pwa9">
-<script defer src="data.js?v=pwa9"></script><script defer src="thumb-availability.js?v=pwa9"></script><script defer src="pagination.js?v=pwa9"></script><script defer src="archive-filter.js?v=pwa9"></script><script defer src="content-icon-assets.js?v=pwa9"></script><script defer src="content-icons.js?v=pwa9"></script><script defer src="player.js?v=pwa9"></script><script defer src="app.js?v=pwa9"></script><script defer src="sync.js?v=pwa9"></script><script defer src="install-app.js?v=pwa9"></script>
+<link rel="stylesheet" href="style.css?v=pwa11">
+<script defer src="data.js?v=pwa11"></script><script defer src="thumb-availability.js?v=pwa11"></script><script defer src="pagination.js?v=pwa11"></script><script defer src="archive-filter.js?v=pwa11"></script><script defer src="content-icon-assets.js?v=pwa11"></script><script defer src="content-icons.js?v=pwa11"></script><script defer src="metadata.js?v=pwa11"></script><script defer src="player.js?v=pwa11"></script><script defer src="app.js?v=pwa11"></script><script defer src="sync.js?v=pwa11"></script><script defer src="install-app.js?v=pwa11"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner"><div class="brand-switch" role="group" aria-label="사이트 전환"><button type="button" data-site="ika" aria-pressed="true">IKAHIVE</button><span class="brand-sep" aria-hidden="true">×</span><button type="button" data-site="tfu" aria-pressed="false">TIME FOR US</button></div><span id="brand-subtitle" class="brand-subtitle">IVE · KiiiKiii</span><div class="header-tools"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><input id="search" type="search" aria-label="영상 검색" autocomplete="off"><button id="clear-search" aria-label="검색어 지우기" hidden>×</button></div></div><button id="install-app" type="button" class="install-app" aria-label="앱 설치" title="앱 설치" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.4 10 4.6 4.5 4.6-4.5"/><path d="M5 20h14"/></svg></button></div></header>
@@ -34,23 +34,33 @@
       <span class="watch-brand" aria-hidden="true">IKA × TFU</span>
       <button type="button" id="watch-close" class="watch-close" aria-label="재생 화면 닫기">×</button>
     </div>
-    <div class="watch-stage">
-      <div id="watch-host" class="watch-host">
-        <span class="watch-loading" aria-hidden="true">영상 불러오는 중…</span>
-        <div id="watch-error" class="watch-error" role="alert" hidden>
-          <p id="watch-error-text"></p>
-          <div class="watch-error-actions">
-            <button type="button" id="watch-retry" class="watch-btn">다시 시도</button>
-            <a id="watch-error-open" class="watch-btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
+    <div class="watch-body">
+      <div class="watch-stage">
+        <div id="watch-host" class="watch-host">
+          <span class="watch-loading" aria-hidden="true">영상 불러오는 중…</span>
+          <div id="watch-error" class="watch-error" role="alert" hidden>
+            <p id="watch-error-text"></p>
+            <div class="watch-error-actions">
+              <button type="button" id="watch-retry" class="watch-btn">다시 시도</button>
+              <a id="watch-error-open" class="watch-btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="watch-info">
-      <h2 id="watch-title" class="watch-title"></h2>
-      <p class="watch-meta"><strong id="watch-group"></strong><span id="watch-meta"></span></p>
-      <p id="watch-desc" class="watch-desc"></p>
-      <div class="watch-foot"><div id="watch-tags" class="watch-tags"></div><a id="watch-source" class="watch-source" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube 원문 열기" title="YouTube 원문 열기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></a></div>
+      <section class="watch-info" aria-label="영상 정보">
+        <div class="watch-info-head">
+          <h2 id="watch-title" class="watch-title"></h2>
+          <a id="watch-source" class="watch-source" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube 원문 열기" title="YouTube 원문 열기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></a>
+        </div>
+        <p class="watch-meta"><time id="watch-date"></time><span id="watch-time"></span><span id="watch-length" class="watch-length"></span></p>
+        <div id="watch-tags" class="watch-tags"></div>
+        <div id="watch-details" class="watch-details">
+          <p id="watch-desc" class="watch-desc"></p>
+          <p id="watch-note" class="watch-note" hidden>YouTube 원본 설명은 해시태그로만 구성되어 있습니다.</p>
+          <div id="watch-hash" class="watch-hash"></div>
+        </div>
+        <button type="button" id="watch-more" class="watch-more" aria-expanded="false" hidden>…더보기</button>
+      </section>
     </div>
   </div>
 </dialog>

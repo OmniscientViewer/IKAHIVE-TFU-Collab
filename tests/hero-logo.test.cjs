@@ -10,8 +10,26 @@ test("USPEER 대표 카드는 사랑타령 로고를 정적 자산으로 사용�
   const app = read("app.js");
   assert.match(app, /img\("sarang-banner-720","USPEER 사랑타령 로고"/);
   assert.match(app, /logo\.width=720;logo\.height=240/);
-  assert.match(app, /openPhoto\("sarang-banner","USPEER 사랑타령 로고"/);
   assert.doesNotMatch(app, /img\("uspeer-group"/);
+});
+
+test("사랑타령 배너는 확대 팝업·확대 버튼 없이 정적으로만 표시된다", () => {
+  const app = read("app.js");
+  const css = read("style.css");
+  const card = app.slice(app.indexOf('const card=el("div","hero-group logo-card")'), app.indexOf("h.append(intro,visual)"));
+  assert.doesNotMatch(card, /hero-select/, "배너에는 클릭·확대 버튼이 없다");
+  assert.doesNotMatch(card, /openPhoto/, "배너는 확대 모달을 열지 않는다");
+  assert.doesNotMatch(app, /openPhoto\(/, "확대 헬퍼는 배너에서 더 이상 쓰이지 않는다");
+  assert.doesNotMatch(css, /\.logo-card:hover/, "배너에 hover 확대 효과가 없다");
+  assert.doesNotMatch(css, /\.hero\.tfu-hero \.logo-card \.hero-select/);
+  assert.match(css, /background:linear-gradient\(110deg,#19394e 0%,#292b40 48%,#75475e 100%\)/, "Youth Blue × Rose 그라데이션 유지");
+  assert.match(css, /min-height:189px/, "PC 배너 높이 189px 유지");
+});
+
+test("공용 이미지 확대 모달 자체는 삭제되지 않는다", () => {
+  const html = read("index.html");
+  assert.match(html, /<dialog id="photo-dialog"/);
+  assert.match(html, /id="photo-close"/);
 });
 
 test("로고 카드 스타일은 TFU 전용이며 원본 비율을 왜곡하지 않는다", () => {

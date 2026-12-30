@@ -10,7 +10,8 @@ test("USPEER 멤버는 접기 없이 항상 노출된다", () => {
   const app = read("app.js");
   assert.doesNotMatch(app, /groupToggle\("USPEER"\)/);
   assert.match(app, /const group=state\.site==="tfu"\?"USPEER":state\.expanded/);
-  assert.match(app, /m\.setAttribute\("aria-label",state\.site==="tfu"\?"USPEER 멤버":"멤버 필터"\)/);
+  assert.match(app, /m\.setAttribute\("aria-label",state\.site==="tfu"\?"USPEER 멤버"/);
+  assert.match(app, /section\.hidden=false/, "멤버 줄은 접히지 않는다");
 });
 
 test("IVE·KiiiKiii 접기 시스템은 그대로 남는다", () => {
@@ -33,7 +34,7 @@ test("모바일 배너와 멤버 타이포는 독립적으로 조정된다", () 
   const css = read("style.css");
   assert.match(css, /@media\(max-width:520px\)\{[\s\S]*?\.hero\.tfu-hero\{[\s\S]*?grid-template-columns:1fr/);
   assert.match(css, /\.hero\.tfu-hero \.hero-visual\{height:124px\}/);
-  assert.match(css, /#members \.member\{font-size:clamp\(13px,3\.6vw,14\.5px\)/);
+  assert.match(css, /#members \.member\{font-size:clamp\(12px,3\.2vw,13px\)/, "모바일 멤버 이름 12~13px");
   assert.match(css, /body\[data-site="tfu"\] \.members-section\{padding:17px 0 13px\}/);
   assert.match(css, /body\[data-site="tfu"\] \.members-section\{padding:13px 0 8px\}/);
   assert.match(css, /body\[data-site="tfu"\] \.member-heading\{position:absolute/, "Members 문구는 시각적으로 숨기고 접근성만 남긴다");
@@ -47,5 +48,5 @@ test("상단 5대 메뉴와 자동 동기화·PWA는 그대로 동작한다", ()
   assert.ok(app.includes("install-app") || html.includes("install-app"));
   const version = html.match(/style\.css\?v=(pwa\d+)/)[1];
   assert.ok(sw.includes(`style.css?v=${version}`));
-  assert.match(sw, /const CACHE = "ikahive-tfu-pwa-20261230-v10"/);
+  assert.match(sw, /const CACHE = "ikahive-tfu-pwa-20261230-v\d+"/);
 });
