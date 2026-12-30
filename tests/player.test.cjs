@@ -145,7 +145,8 @@ test("세 그룹 멤버 프로필은 같은 규격을 쓴다", () => {
   const app = read("app.js");
   assert.match(css, /\.member\{[^}]*font-size:14\.5px/);
   assert.match(css, /\.member \.avatar\{height:var\(--member-avatar,73px\);width:var\(--member-avatar,73px\)/);
-  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(12\.6vw,calc\(\(100vw - 44px\)\/var\(--member-cols,7\) - 6px\)\),44px\)/, "모바일 아바타는 40~44px 유동");
+  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(13\.6vw,calc\(\(100vw - 28px\)\/var\(--member-cols,6\) - 4px\)\),44px\)/, "모바일 아바타는 40~44px 유동");
+  assert.match(css, /#members\[data-mode="scroll"\]\{--member-avatar:44px/, "통합 보기는 아바타를 44px로 고정한다");
   assert.doesNotMatch(css, /body\[data-site="tfu"\] \.members\{justify-content:center;gap:25px\}/);
   assert.match(app, /if\(state\.site==="tfu"\)\{[\s\S]*?const b=button\("","member member-photo"/, "USPEER는 사진+이름이 하나의 필터 버튼");
   assert.match(app, /b\.setAttribute\("aria-label",name\+" 콘텐츠 필터"\)/);
