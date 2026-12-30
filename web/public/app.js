@@ -68,6 +68,15 @@ function members(){
     }
   }
   $("#selected-member").textContent=state.member==="ALL"?"전체":state.member;
+  const count=m.children.length;
+  m.style.setProperty("--member-cols",String(Math.min(count,7)));
+  m.classList.toggle("is-fit",count<=7);
+  m.classList.toggle("is-scroll",count>7);
+  requestAnimationFrame(syncMemberOverflow);
+}
+function syncMemberOverflow(){
+  const m=$("#members");
+  m.parentElement.dataset.overflow=String(m.scrollWidth-m.clientWidth-m.scrollLeft>2);
 }
 function nav(){const n=$("#primary-nav");n.replaceChildren();n.setAttribute("role","tablist");for(const [id,label,color] of tabs){const b=button("","tab",null,()=>{state.tab=id;resetFilters();renderNavAndGrid()});b.setAttribute("role","tab");b.setAttribute("aria-selected",String(state.tab===id));b.style.setProperty("--tab-color",color);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[id]+'</svg>';b.append(el("span","tab-label",label));n.append(b)}}
 function baseRows(){return archive.scope(data[state.site],state)}
@@ -196,6 +205,8 @@ function renderGrid(){
   renderPager(list.length,range);
 }
 function renderMembersAndGrid(){members();renderGrid()}function renderNavAndGrid(){nav();renderGrid()}
-function render(){document.body.dataset.site=state.site;const brand=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#brand-name").textContent=brand;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=brand;$("#source-site").href=siteLink();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
-document.querySelectorAll(".site-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
+function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#source-site").href=siteLink();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
+$("#members").addEventListener("scroll",syncMemberOverflow,{passive:true});
+window.addEventListener("resize",syncMemberOverflow);
+document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
 $("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});render();
