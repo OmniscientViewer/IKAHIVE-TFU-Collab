@@ -93,17 +93,21 @@ function members(){
     b.dataset.member=name;
     if(photo){b.dataset.selected=String(state.member===name);b.setAttribute("aria-label",name+" 콘텐츠 필터");b.title=name+" 콘텐츠 필터";}
     else{b.setAttribute("aria-label",name);b.title=name;}
-    const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","member-name",short||name));
+    const av=el("span","avatar"+(name==="ALL"?" logo":""));av.append(img(asset,name==="ALL"?"USPEER 로고":name));b.append(av,el("span","member-name",short||name));
     return b;
   };
   if(state.site==="tfu"){
-    // USPEER는 단일 그룹 아카이브다. 그룹 분할 없이 6명을 한 줄로 유지한다.
+    // USPEER는 단일 그룹 아카이브다. 전체 보기와 멤버 6명을 한 줄에 둔다.
     m.dataset.mode="grid";
     m.removeAttribute("data-overflow");
     m.setAttribute("aria-label","USPEER 멤버");
     const list=memberData.USPEER;
+    const all=memberButton("ALL","uspeer-logo","ALL",true);
+    all.classList.add("member-all");
+    all.setAttribute("aria-label","USPEER 전체 콘텐츠");all.title="USPEER 전체 콘텐츠";
+    m.append(all);
     for(const [name,asset,short] of list)m.append(memberButton(name,asset,short,true));
-    m.style.setProperty("--member-cols",String(list.length));
+    m.style.setProperty("--member-cols",String(list.length+1));
   }else{
     // IVE는 좌측, KiiiKiii는 우측 절반이다. 그룹을 하나 고르면 반대쪽은 자리를
     // 지킨 채 사라지므로(모바일은 접힘) 멤버가 좌우로 움직이지 않는다.
