@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20261230-v4";
+const CACHE = "ikahive-tfu-pwa-20261230-v5";
 const CORE = [
   "./",
   "./index.html",
@@ -7,14 +7,15 @@ const CORE = [
   "./icons/collab-192-v2.png",
   "./icons/collab-512-v2.png",
   "./icons/collab-maskable-512-v2.png",
-  "./style.css?v=pwa3",
-  "./data.js?v=pwa3",
-  "./pagination.js?v=pwa3",
-  "./archive-filter.js?v=pwa3",
-  "./content-icon-assets.js?v=pwa3",
-  "./content-icons.js?v=pwa3",
-  "./app.js?v=pwa3",
-  "./install-app.js?v=pwa3",
+  "./style.css?v=pwa4",
+  "./data.js?v=pwa4",
+  "./thumb-availability.js?v=pwa4",
+  "./pagination.js?v=pwa4",
+  "./archive-filter.js?v=pwa4",
+  "./content-icon-assets.js?v=pwa4",
+  "./content-icons.js?v=pwa4",
+  "./app.js?v=pwa4",
+  "./install-app.js?v=pwa4",
   "./assets/chaena.webp",
   "./assets/daon.webp",
   "./assets/gaeul.webp",
@@ -28,7 +29,6 @@ const CORE = [
   "./assets/liz.webp",
   "./assets/rei.webp",
   "./assets/roa.webp",
-  "./assets/sarang-banner.webp",
   "./assets/seoyu.webp",
   "./assets/sian.webp",
   "./assets/soee.webp",
