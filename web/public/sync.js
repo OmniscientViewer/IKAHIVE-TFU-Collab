@@ -24,8 +24,17 @@ const SYNC_CHANNEL = "collab-sync";
 const SYNC_MUTABLE = ["title", "date", "published_at", "duration", "channel", "thumbnail", "keywords", "desc", "era"];
 const SYNC_MIN_RATIO = 0.8;
 const SYNC_MAX_GROWTH = 1.6;
+// A verified source snapshot that legitimately grew past the 1.6x guard (a bulk
+// backfill) is rebuilt from scratch instead of rejected, but never past this
+// hard ceiling or a malformed row. Anything larger is treated as a bad snapshot.
+const SYNC_MAX_REBUILD = 6;
+const SYNC_REBUILD_ROW_CAP = 120000;
 const SYNC_MAX_RECLASS = 0.2;
-const SYNC_THROTTLE = 30 * 60 * 1000;
+// The version file is small, so a tab that stays open rechecks it often enough
+// to meet the five-minute sync target. A snapshot is only downloaded when the
+// version actually changed.
+const SYNC_THROTTLE = 5 * 60 * 1000;
+const SYNC_HEARTBEAT = 2 * 60 * 1000;
 
 // 원본 bucket → 콜라보 탭 변환 규칙(기존 스냅샷 8,994건과 100% 일치 확인).
 const BUCKET_TABS = {
@@ -154,7 +163,7 @@ function rosterOf(rows) {
   return names.size ? names : null;
 }
 
-function validateRows(rows, baseCount) {
+function validateRows(rows, baseCount, options = {}) {
   if (!Array.isArray(rows) || !rows.length) return { ok: false, reason: "empty", rows: [] };
   const seen = new Set();
   const clean = [];
@@ -174,7 +183,18 @@ function validateRows(rows, baseCount) {
   }
   if (!clean.length) return { ok: false, reason: "no-valid-id", rows: [], duplicates, badId };
   if (baseCount && clean.length < baseCount * SYNC_MIN_RATIO) return { ok: false, reason: "shrink", rows: [], count: clean.length, duplicates, badId };
-  if (baseCount && clean.length > baseCount * SYNC_MAX_GROWTH) return { ok: false, reason: "growth", rows: [], count: clean.length, duplicates, badId };
+  if (baseCount && clean.length > baseCount * SYNC_MAX_GROWTH) {
+    // A verified bulk recovery can exceed the steady-state ceiling. Accept it
+    // only when the rows are structurally sound and the growth is bounded; the
+    // normal merge below then appends the new rows without dropping history.
+    const grownOk = options.allowGrowth
+      && clean.length <= baseCount * SYNC_MAX_REBUILD
+      && clean.length <= SYNC_REBUILD_ROW_CAP
+      && badId === 0
+      && duplicates <= clean.length * 0.02;
+    if (grownOk) return { ok: true, rows: clean, duplicates, badId, grown: true, count: clean.length };
+    return { ok: false, reason: "growth", rows: [], count: clean.length, duplicates, badId };
+  }
   return { ok: true, rows: clean, duplicates, badId };
 }
 
@@ -371,7 +391,13 @@ async function syncBrand(brand, stored, seq) {
     return { brand, status: "snapshot-failed", version, lastGood: !!cached };
   }
   const projected = source.project(snapshot.data);
-  const valid = validateRows(projected, baseCount);
+  const snapshotVersion = snapshot.data && snapshot.data.version;
+  if (snapshotVersion && snapshotVersion !== version) {
+    // The snapshot body must be the one the version file advertised, otherwise a
+    // stale or half-published snapshot would be merged under a new version.
+    return { brand, status: "version-mismatch", version, snapshotVersion };
+  }
+  const valid = validateRows(projected, baseCount, { allowGrowth: true });
   if (!valid.ok) return { brand, status: "invalid", version, reason: valid.reason, count: projected.length };
   if (seq < (syncApplied[brand] || 0)) return { brand, status: "stale", version };
 
@@ -387,10 +413,11 @@ async function syncBrand(brand, stored, seq) {
     syncedVersion: version,
     syncedFromCache: false,
     syncedDuplicates: valid.duplicates,
-    syncedClassifySkipped: result.classifySkipped
+    syncedClassifySkipped: result.classifySkipped,
+    syncedGrown: !!valid.grown
   });
   return {
-    brand, status: "synced", version, count: valid.rows.length,
+    brand, status: "synced", version, count: valid.rows.length, grown: !!valid.grown,
     added: result.added, updated: result.updated, reclassified: result.reclassified, removed: result.removed,
     duplicates: valid.duplicates, classifySkipped: result.classifySkipped
   };
@@ -503,7 +530,14 @@ if (typeof window !== "undefined") {
   };
 }
 if (typeof document !== "undefined") {
-  const boot = () => { syncListen(); syncSchedule(); };
+  const boot = () => {
+    syncListen();
+    syncSchedule();
+    // A tab left open must still notice a source update, not only when it is
+    // re-focused. The throttle inside syncAllowed keeps this to one version
+    // check every few minutes.
+    setInterval(() => { syncTick("interval").catch(() => {}); }, SYNC_HEARTBEAT);
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   document.addEventListener("visibilitychange", () => {
@@ -513,5 +547,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, syncHashtags, syncDesc, syncEra, SYNC_MUTABLE, GROUPS, BUCKET_TABS };
+  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, syncApply, syncHashtags, syncDesc, syncEra, SYNC_MUTABLE, SYNC_THROTTLE, SYNC_HEARTBEAT, SYNC_MAX_REBUILD, GROUPS, BUCKET_TABS };
 }

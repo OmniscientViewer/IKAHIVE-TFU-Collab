@@ -1,0 +1,85 @@
+name: Sync source snapshots
+
+# The collab site keeps IKAHIVE and TIME FOR US as the only sources. This job
+# pulls both published snapshots, rebuilds web/public/data.js with the same
+# projection the browser uses, and commits only when the catalog really changed.
+# It is the recovery path for a legitimate bulk backfill that the browser's
+# 1.6x growth guard would otherwise refuse, and it keeps the first paint current
+# for visitors whose service worker still holds an older data.js.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collab-snapshot-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download both published snapshots
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 60 https://www.ikahive.kr/app-snapshot.json -o /tmp/ika-snapshot.json
+          curl -fsSL --retry 3 --max-time 30 https://uspeer-timeforus.vercel.app/api/archive-version -o /tmp/tfu-version.json
+          version=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("/tmp/tfu-version.json","utf8")).version)')
+          curl -fsSL --retry 3 --max-time 60 "https://uspeer-timeforus.vercel.app/api/archive-snapshot?v=${version}" -o /tmp/tfu-snapshot.json
+          node -e '
+            const fs=require("fs");
+            const ika=JSON.parse(fs.readFileSync("/tmp/ika-snapshot.json"));
+            const tfu=JSON.parse(fs.readFileSync("/tmp/tfu-snapshot.json"));
+            if(!ika.version||!ika.files||!Array.isArray(ika.files.contents)||!ika.files.contents.length) throw new Error("IKAHIVE snapshot is incomplete");
+            if(!tfu.version||!Array.isArray(tfu.catalog)||!tfu.catalog.length) throw new Error("TIME FOR US snapshot is incomplete");
+            console.log("IKAHIVE",ika.version,"contents",ika.files.contents.length,"TIME FOR US",tfu.version,"catalog",tfu.catalog.length);
+          '
+
+      - name: Rebuild data.js with the verified snapshots
+        run: node tools/build-archive-data.cjs /tmp/ika-snapshot.json /tmp/tfu-snapshot.json
+
+      - name: Validate the rebuilt catalog before publishing it
+        run: |
+          node -e '
+            const fs=require("fs");
+            global.window={};
+            eval(fs.readFileSync("web/public/data.js","utf8"));
+            const data=window.ARCHIVE_PREVIEW;
+            for(const brand of ["ika","tfu"]){
+              const rows=data[brand];
+              if(!Array.isArray(rows)||!rows.length) throw new Error(brand+" is empty");
+              const ids=new Set(rows.map(row=>row.id));
+              if(ids.size!==rows.length) throw new Error(brand+" has duplicate ids");
+              if(rows.some(row=>!row.id||!row.title||!row.tab)) throw new Error(brand+" has an incomplete row");
+              console.log(brand,rows.length,"rows");
+            }
+          '
+          node --test tests/sync.test.cjs
+
+      - name: Commit and push only a real catalog change
+        run: |
+          set -euo pipefail
+          git add web/public/data.js web/public/index.html web/public/sw.js
+          if git diff --cached --quiet; then
+            echo "Sources unchanged; no commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync the verified IKAHIVE and TIME FOR US snapshots"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          done
+          echo "Push failed after three attempts."
+          exit 1
