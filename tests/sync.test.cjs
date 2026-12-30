@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { projectIka, projectTfu, mergeRows, syncValid } = require("../web/public/sync.js");
+const { projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions, GROUPS } = require("../web/public/sync.js");
 
 const ikaSnapshot = {
   excluded: ["EXCLUDEDID1"],
@@ -80,4 +80,89 @@ test("syncValid는 빈 응답과 축소된 응답을 거부한다", () => {
   assert.strictEqual(syncValid([{ title: "no id" }], 1), false);
   assert.strictEqual(syncValid(Array.from({ length: 50 }, (_, i) => ({ id: "ID" + i })), 100), false);
   assert.strictEqual(syncValid(Array.from({ length: 95 }, (_, i) => ({ id: "ID" + i })), 100), true);
+});
+
+test("deriveTab은 bucket을 콜라보 탭으로 변환한다", () => {
+  assert.strictEqual(deriveTab("ika", "Stage", false), "contents");
+  assert.strictEqual(deriveTab("ika", "Original Contents", true), "shorts");
+  assert.strictEqual(deriveTab("ika", "Fancam", false), "fan");
+  assert.strictEqual(deriveTab("ika", "Other", true), "shorts");
+  assert.strictEqual(deriveTab("ika", "Solo", false), "live");
+  assert.strictEqual(deriveTab("ika", "Notice", false), "notice");
+  assert.strictEqual(deriveTab("ika", "Unknown", false), null);
+  assert.strictEqual(deriveTab("tfu", "Variety", false, { archive_kind: "youtube_live" }), "live");
+  assert.strictEqual(deriveTab("tfu", "Other", true, { archive_kind: "shorts", relevance_policy: "fan-composite-evidence" }), "fan");
+});
+
+test("validateRows는 중복 ID를 제거하고 비정상 급증을 보류한다", () => {
+  const rows = [{ id: "A" }, { id: "A" }, { id: "B" }, { title: "no id" }];
+  const result = validateRows(rows, 0);
+  assert.strictEqual(result.ok, true);
+  assert.deepStrictEqual(result.rows.map(row => row.id), ["A", "B"]);
+  assert.strictEqual(result.duplicates, 1);
+  assert.strictEqual(result.badId, 1);
+  assert.strictEqual(validateRows(Array.from({ length: 170 }, (_, i) => ({ id: "ID" + i })), 100).reason, "growth");
+  assert.strictEqual(validateRows([], 100).reason, "empty");
+});
+
+test("applyExclusions는 명시적으로 제외된 ID만 제거한다", () => {
+  const rows = [{ id: "A" }, { id: "B" }, { id: "C" }];
+  const result = applyExclusions(rows, new Set(["B"]));
+  assert.deepStrictEqual(result.rows.map(row => row.id), ["A", "C"]);
+  assert.strictEqual(result.removed, 1);
+  assert.deepStrictEqual(applyExclusions(rows, new Set()).rows.map(row => row.id), ["A", "B", "C"]);
+  assert.deepStrictEqual(applyExclusions(rows, null).rows.map(row => row.id), ["A", "B", "C"]);
+});
+
+test("분류는 직전 동기화 상태와 달라진 경우에만 반영한다", () => {
+  const base = [{ id: "A", title: "t", tab: "contents", bucket: "Stage", group: "IVE", members: ["안유진"], category: "Stage" }];
+  const baseline = [{ id: "A", tab: "contents", bucket: "Stage", group: "IVE", members: ["안유진"], category: "Stage" }];
+  const incoming = [{ id: "A", title: "t", tab: "fan", bucket: "Fancam", group: "IVE", members: ["안유진"], category: "Fancam" }];
+  // 최초 동기화(직전 상태 없음)는 기준선 유지
+  const first = mergeRows(base, incoming, { brand: "ika" });
+  assert.strictEqual(first.reclassified, 0);
+  assert.strictEqual(first.rows[0].tab, "contents");
+  // 원본 변경 감지 시 반영
+  const prev = new Map(baseline.map(row => [row.id, row]));
+  const second = mergeRows(base, incoming, { brand: "ika", previousById: prev });
+  assert.strictEqual(second.reclassified, 1);
+  assert.strictEqual(second.rows[0].bucket, "Fancam");
+  assert.strictEqual(second.rows[0].tab, "fan");
+  // 같은 입력을 다시 적용해도 결과가 같다(멱등)
+  const again = mergeRows(second.rows, incoming, { brand: "ika", previousById: new Map(incoming.map(row => [row.id, row])) });
+  assert.strictEqual(again.reclassified, 0);
+  assert.strictEqual(again.rows[0].tab, "fan");
+});
+
+test("알 수 없는 분류값과 다른 그룹 값은 반영하지 않는다", () => {
+  const base = [{ id: "A", tab: "contents", bucket: "Stage", group: "IVE", members: ["안유진"] }];
+  const prev = new Map([{ id: "A", bucket: "Stage", group: "IVE", members: ["안유진"] }].map(row => [row.id, row]));
+  const incoming = [{ id: "A", bucket: "Bogus", group: "OTHER", members: ["외부인"] }];
+  const result = mergeRows(base, incoming, { brand: "ika", previousById: prev });
+  assert.strictEqual(result.reclassified, 0);
+  assert.strictEqual(result.rows[0].bucket, "Stage");
+  assert.strictEqual(result.rows[0].group, "IVE");
+  assert.deepStrictEqual(result.rows[0].members, ["안유진"]);
+});
+
+test("분류가 한 번에 과도하게 바뀌면 반영을 보류한다", () => {
+  const size = 40;
+  const base = Array.from({ length: size }, (_, i) => ({ id: "ID" + i, tab: "contents", bucket: "Stage" }));
+  const prev = new Map(base.map(row => [row.id, { id: row.id, bucket: "Stage" }]));
+  const incoming = Array.from({ length: size }, (_, i) => ({ id: "ID" + i, bucket: "Fancam" }));
+  const result = mergeRows(base, incoming, { brand: "ika", previousById: prev });
+  assert.strictEqual(result.classifySkipped, true);
+  assert.strictEqual(result.reclassified, 0);
+  assert.strictEqual(result.rows[0].bucket, "Stage");
+});
+
+test("mergeRows는 그룹 화이트리스트를 유지한다", () => {
+  assert.strictEqual(GROUPS.ika.has("IVE"), true);
+  assert.strictEqual(GROUPS.tfu.has("USPEER"), true);
+  const base = [{ id: "A", tab: "contents", group: "IVE" }];
+  const prev = new Map([{ id: "A", group: "IVE" }].map(row => [row.id, row]));
+  const result = mergeRows(base, [{ id: "A", group: "KiiiKiii" }], { brand: "ika", previousById: prev });
+  assert.strictEqual(result.rows[0].group, "KiiiKiii");
+  const fresh = [{ id: "A", tab: "contents", group: "IVE" }];
+  assert.strictEqual(mergeRows(fresh, [{ id: "A", group: "NOPE" }], { brand: "ika", previousById: prev }).rows[0].group, "IVE");
 });

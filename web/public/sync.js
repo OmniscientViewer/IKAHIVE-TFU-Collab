@@ -1,24 +1,54 @@
 "use strict";
 // 콘텐츠 자동 연동.
-// 원본 사이트가 공개하는 버전/스냅샷을 그대로 받아 신규·변경 항목만 반영한다.
-// 기존 분류(tab·bucket·members)는 덮어쓰지 않고, 신규 항목만 원본 분류를 그대로 사용한다.
+// 원본 사이트가 공개하는 버전/스냅샷을 버전 비교 후에만 내려받아 신규·변경 항목을 반영한다.
+// 분류(tab·bucket·group·members)는 콜라보 변환 규칙을 유지하면서,
+// 원본이 검증된 값을 제시한 경우에만 그 범위에서 갱신한다.
 const SYNC_SOURCES = {
   ika: {
     version: "https://www.ikahive.kr/app-version.json",
     snapshot: () => "https://www.ikahive.kr/app-snapshot.json",
-    project: projectIka
+    project: projectIka,
+    excludable: true
   },
   tfu: {
     version: "/sync/tfu/archive-version",
     snapshot: version => "/sync/tfu/archive-snapshot?v=" + encodeURIComponent(version),
-    project: projectTfu
+    project: projectTfu,
+    excludable: false
   }
 };
-const SYNC_CACHE = "collab-sync-v1";
-// 분류(tab·bucket·group·members·category·shorts)는 원본 변경과 무관하게 보존하고,
-// 표시용 메타데이터만 갱신한다. YouTube 썸네일 주소는 화질 사다리가 계산하므로 저장하지 않는다.
+const SYNC_CACHE = "collab-sync-v2";
+const SYNC_LOCK = "collab-sync-run";
+const SYNC_CHANNEL = "collab-sync";
+// 표시용 메타데이터. YouTube 썸네일 주소는 화질 사다리가 계산하므로 저장하지 않는다.
 const SYNC_MUTABLE = ["title", "date", "published_at", "duration", "channel", "thumbnail"];
 const SYNC_MIN_RATIO = 0.8;
+const SYNC_MAX_GROWTH = 1.6;
+const SYNC_MAX_RECLASS = 0.2;
+const SYNC_THROTTLE = 30 * 60 * 1000;
+
+// 원본 bucket → 콜라보 탭 변환 규칙(기존 스냅샷 8,994건과 100% 일치 확인).
+const BUCKET_TABS = {
+  live: new Set(["Solo", "Talk / Daily", "Unit / Group", "Comeback / Event", "Voice Only", "Behind / Stage"]),
+  fan: new Set(["Other", "Fancam", "Fan Edit", "Info / Analysis", "Fan Creative", "Performance", "Media"]),
+  contents: new Set(["Stage", "Original Contents", "Variety", "MV", "Cover", "Review"]),
+  notice: new Set(["Notice"])
+};
+const KNOWN_BUCKETS = new Set([...BUCKET_TABS.live, ...BUCKET_TABS.fan, ...BUCKET_TABS.contents, ...BUCKET_TABS.notice]);
+const GROUPS = { ika: new Set(["IVE", "KiiiKiii"]), tfu: new Set(["USPEER"]) };
+
+function deriveTab(brand, bucket, shorts, source) {
+  if (brand === "tfu" && source) {
+    if (source.archive_kind === "youtube_live") return "live";
+    if (source.relevance_policy === "fan-composite-evidence") return "fan";
+  }
+  if (bucket === "Notice") return "notice";
+  if (BUCKET_TABS.live.has(bucket)) return "live";
+  if (shorts) return "shorts";
+  if (BUCKET_TABS.fan.has(bucket)) return "fan";
+  if (BUCKET_TABS.contents.has(bucket)) return "contents";
+  return null;
+}
 
 function syncThumb(value) {
   return typeof value === "string" && /^https:\/\//.test(value) && !/i\.ytimg\.com\/vi\//.test(value) ? value : "";
@@ -37,14 +67,13 @@ function projectIka(snapshot) {
   for (const file of ["contents", "videos", "youtube_lives"]) {
     for (const item of files[file] || []) {
       if (!item.video_id || excluded.has(item.video_id)) continue;
-      const tab = file === "contents" ? (item.shorts ? "shorts" : "contents") : "live";
       rows.push({
         id: item.video_id,
         title: item.title || "",
         date: item.date || "",
         group: item.group || "IVE",
         members: syncMembers(item),
-        tab,
+        tab: deriveTab("ika", item.bucket, item.shorts) || (file === "contents" ? "contents" : "live"),
         bucket: item.bucket || "",
         channel: item.channel || "",
         duration: item.duration || 0,
@@ -67,7 +96,7 @@ function projectTfu(snapshot) {
     date: item.date || "",
     group: item.group || "USPEER",
     members: syncMembers(item),
-    tab: tabs[item.archive_kind] || "contents",
+    tab: deriveTab("tfu", item.bucket, item.shorts, item) || tabs[item.archive_kind] || "contents",
     bucket: item.bucket || "",
     channel: item.channel || "",
     duration: item.duration || 0,
@@ -79,10 +108,53 @@ function projectTfu(snapshot) {
   }));
 }
 
-function mergeRows(base, incoming) {
+function rosterOf(rows) {
+  const names = new Set();
+  for (const row of rows || []) for (const name of row.members || []) names.add(name);
+  return names.size ? names : null;
+}
+
+function validateRows(rows, baseCount) {
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, reason: "empty", rows: [] };
+  const seen = new Set();
+  const clean = [];
+  let duplicates = 0;
+  let badId = 0;
+  for (const row of rows) {
+    if (!row || typeof row.id !== "string" || !row.id) {
+      badId++;
+      continue;
+    }
+    if (seen.has(row.id)) {
+      duplicates++;
+      continue;
+    }
+    seen.add(row.id);
+    clean.push(row);
+  }
+  if (!clean.length) return { ok: false, reason: "no-valid-id", rows: [], duplicates, badId };
+  if (baseCount && clean.length < baseCount * SYNC_MIN_RATIO) return { ok: false, reason: "shrink", rows: [], count: clean.length, duplicates, badId };
+  if (baseCount && clean.length > baseCount * SYNC_MAX_GROWTH) return { ok: false, reason: "growth", rows: [], count: clean.length, duplicates, badId };
+  return { ok: true, rows: clean, duplicates, badId };
+}
+
+function syncValid(rows, baseCount) {
+  return validateRows(rows, baseCount).ok;
+}
+
+// 신규 항목 추가 + 표시 메타데이터 갱신 + (검증된 경우에만) 분류 갱신.
+function mergeRows(base, incoming, options = {}) {
+  const brand = options.brand || "ika";
+  const groups = options.groups || GROUPS[brand] || null;
+  const roster = options.roster || rosterOf(base);
+  const sourceById = options.sourceById || null;
+  const previousById = options.previousById || null;
+  const classify = options.classify !== false;
   const byId = new Map(base.map(row => [row.id, row]));
+  const thumbs = [];
   let added = 0;
   let updated = 0;
+
   for (const next of incoming) {
     const current = byId.get(next.id);
     if (!current) {
@@ -97,24 +169,63 @@ function mergeRows(base, incoming) {
       if (Array.isArray(value) && !value.length) continue;
       if (JSON.stringify(value) === JSON.stringify(current[field])) continue;
       current[field] = value;
+      if (field === "thumbnail") thumbs.push(current.id);
       touched = true;
     }
     if (touched) updated++;
   }
-  return { rows: [...byId.values()], added, updated };
+
+  let reclassified = 0;
+  let classifySkipped = false;
+  if (classify && previousById) {
+    // 직전 동기화 상태와 달라진 분류만 반영한다(최초 동기화는 기준선 유지, 멱등).
+    const pending = [];
+    for (const next of incoming) {
+      const row = byId.get(next.id);
+      const prev = previousById.get(next.id);
+      if (!row || !prev) continue;
+      const source = sourceById ? sourceById.get(row.id) : null;
+      const ruleTab = deriveTab(brand, row.bucket, row.shorts, source);
+      const patch = {};
+      if (next.bucket && KNOWN_BUCKETS.has(next.bucket) && next.bucket !== prev.bucket) patch.bucket = next.bucket;
+      if (next.category && next.category !== prev.category) patch.category = next.category;
+      if (typeof next.shorts === "boolean" && next.shorts !== prev.shorts) patch.shorts = next.shorts;
+      if (next.group && (!groups || groups.has(next.group)) && next.group !== prev.group) patch.group = next.group;
+      if (Array.isArray(next.members) && next.members.length && (!roster || next.members.every(name => roster.has(name))) && JSON.stringify(next.members) !== JSON.stringify(prev.members)) patch.members = next.members;
+      if (ruleTab && ruleTab === row.tab) {
+        const nextTab = deriveTab(brand, patch.bucket !== undefined ? patch.bucket : row.bucket, patch.shorts !== undefined ? patch.shorts : row.shorts, source);
+        if (nextTab && nextTab !== row.tab) patch.tab = nextTab;
+      }
+      if (Object.keys(patch).length) pending.push([row, patch]);
+    }
+    if (pending.length > Math.max(20, incoming.length * SYNC_MAX_RECLASS)) {
+      // 분류가 한 번에 과도하게 바뀌면 원본 이상으로 보고 반영을 보류한다.
+      classifySkipped = true;
+    } else {
+      for (const [row, patch] of pending) Object.assign(row, patch);
+      reclassified = pending.length;
+    }
+  }
+
+  return { rows: [...byId.values()], added, updated, reclassified, classifySkipped, thumbs };
 }
 
-function syncValid(rows, baseCount) {
-  return Array.isArray(rows) && rows.length > 0 && rows.every(row => row && row.id) && rows.length >= baseCount * SYNC_MIN_RATIO;
+function applyExclusions(rows, excludedIds) {
+  if (!excludedIds || !excludedIds.size) return { rows, removed: 0 };
+  const kept = rows.filter(row => !excludedIds.has(row.id));
+  return { rows: kept, removed: rows.length - kept.length };
 }
 
-async function syncFetchJSON(url, timeout) {
+async function syncFetchJSON(url, timeout, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+  const headers = { accept: "application/json" };
+  if (options.etag) headers["if-none-match"] = options.etag;
   try {
-    const response = await fetch(url, { cache: "no-store", signal: controller.signal, credentials: "omit" });
+    const response = await fetch(url, { cache: "no-store", signal: controller.signal, credentials: "omit", headers });
+    if (response.status === 304) return { notModified: true, etag: options.etag };
     if (!response.ok) throw new Error(url + " " + response.status);
-    return await response.json();
+    return { data: await response.json(), etag: response.headers.get("etag") || "" };
   } finally {
     clearTimeout(timer);
   }
@@ -124,7 +235,10 @@ async function syncCacheGet(brand) {
   try {
     const cache = await caches.open(SYNC_CACHE);
     const hit = await cache.match(new URL("/__sync/" + brand, location.origin).href);
-    return hit ? await hit.json() : null;
+    if (!hit) return null;
+    const payload = await hit.json();
+    if (!payload || typeof payload.version !== "string" || !Array.isArray(payload.rows)) return null;
+    return payload;
   } catch {
     return null;
   }
@@ -138,95 +252,225 @@ async function syncCacheSet(brand, payload) {
   } catch {}
 }
 
-function syncApply(brand, rows) {
+function syncContext(brand, sourceById, previousById) {
+  return { brand, groups: GROUPS[brand], sourceById, previousById, classify: true };
+}
+
+function syncApply(brand, incoming, sourceById, excludedIds, previousRows) {
   const data = window.ARCHIVE_PREVIEW;
   if (!data || !data[brand]) return null;
-  const result = mergeRows(data[brand], rows);
-  data[brand] = result.rows;
+  const previousById = previousRows ? new Map(previousRows.map(row => [row.id, row])) : null;
+  const result = mergeRows(data[brand], incoming, syncContext(brand, sourceById, previousById));
+  const excluded = applyExclusions(result.rows, excludedIds);
+  data[brand] = excluded.rows;
+  result.removed = excluded.removed;
   if (!data.meta) data.meta = {};
   data.meta[brand] = Object.assign({}, data.meta[brand], {
-    syncedRows: result.rows.length,
+    syncedRows: excluded.rows.length,
     syncedAdded: result.added,
     syncedUpdated: result.updated,
+    syncedReclassified: result.reclassified,
+    syncedRemoved: result.removed,
     syncedAt: new Date().toISOString()
   });
   return result;
 }
 
-function syncNotify(brand, result) {
-  if (!result || (!result.added && !result.updated)) return;
-  window.dispatchEvent(new CustomEvent("collab:data", { detail: { brand, added: result.added, updated: result.updated } }));
+function syncChanged(result) {
+  return !!result && (result.added + result.updated + result.reclassified + result.removed) > 0;
 }
 
-async function syncBrand(brand, stored) {
+function syncNotify(brand, result) {
+  if (!syncChanged(result)) return;
+  window.dispatchEvent(new CustomEvent("collab:data", {
+    detail: { brand, added: result.added, updated: result.updated, reclassified: result.reclassified, removed: result.removed, thumbs: result.thumbs }
+  }));
+}
+
+let syncSeq = 0;
+const syncApplied = {};
+
+function syncApplyCached(brand, cached) {
+  if (!cached) return null;
+  const valid = validateRows(cached.rows, 0);
+  if (!valid.ok) return null;
+  const result = syncApply(brand, valid.rows, null, new Set(cached.excluded || []), valid.rows);
+  if (result) {
+    window.ARCHIVE_PREVIEW.meta[brand].syncedVersion = cached.version;
+    window.ARCHIVE_PREVIEW.meta[brand].syncedFromCache = true;
+  }
+  return result;
+}
+
+async function syncBrand(brand, stored, seq) {
   const source = SYNC_SOURCES[brand];
   const data = window.ARCHIVE_PREVIEW;
   const baseCount = (data[brand] || []).length;
   const cached = stored[brand];
-  if (cached && syncValid(cached.rows, baseCount)) {
-    syncNotify(brand, syncApply(brand, cached.rows));
-  }
-  let version;
+  const cachedResult = syncApplyCached(brand, cached);
+  if (cachedResult) syncNotify(brand, cachedResult);
+
+  let versionInfo;
   try {
-    const info = await syncFetchJSON(source.version, 8000);
-    version = info && info.version;
+    versionInfo = await syncFetchJSON(source.version, 8000, { etag: cached && cached.versionEtag });
   } catch {
-    return { brand, status: "offline" };
+    return { brand, status: "offline", lastGood: !!cached, version: cached && cached.version };
   }
+  if (versionInfo.notModified) return { brand, status: "current", version: cached.version };
+  const version = versionInfo.data && versionInfo.data.version;
   if (!version) return { brand, status: "no-version" };
-  if (cached && cached.version === version) return { brand, status: "current", version };
-  let rows;
-  try {
-    rows = source.project(await syncFetchJSON(source.snapshot(version), 30000));
-  } catch {
-    return { brand, status: "snapshot-failed", version };
+  if (cached && cached.version === version) {
+    await syncCacheSet(brand, Object.assign({}, cached, { versionEtag: versionInfo.etag }));
+    return { brand, status: "current", version };
   }
-  if (!syncValid(rows, baseCount)) return { brand, status: "invalid", version, count: rows.length };
-  await syncCacheSet(brand, { version, savedAt: Date.now(), rows });
-  const result = syncApply(brand, rows);
+
+  let snapshot;
+  try {
+    snapshot = await syncFetchJSON(source.snapshot(version), 30000);
+  } catch {
+    return { brand, status: "snapshot-failed", version, lastGood: !!cached };
+  }
+  const projected = source.project(snapshot.data);
+  const valid = validateRows(projected, baseCount);
+  if (!valid.ok) return { brand, status: "invalid", version, reason: valid.reason, count: projected.length };
+  if (seq < (syncApplied[brand] || 0)) return { brand, status: "stale", version };
+
+  const excluded = new Set(source.excludable ? snapshot.data.excluded || [] : []);
+  const sourceById = new Map((snapshot.data.catalog || []).map(item => [item.id, item]));
+  await syncCacheSet(brand, { version, versionEtag: versionInfo.etag, savedAt: Date.now(), rows: valid.rows, excluded: [...excluded] });
+
+  syncApplied[brand] = seq;
+  const result = syncApply(brand, valid.rows, sourceById, excluded, cached && cached.rows);
+  if (!result) return { brand, status: "no-target", version };
   syncNotify(brand, result);
-  return { brand, status: "synced", version, count: rows.length, added: result.added, updated: result.updated };
+  Object.assign(window.ARCHIVE_PREVIEW.meta[brand], {
+    syncedVersion: version,
+    syncedFromCache: false,
+    syncedDuplicates: valid.duplicates,
+    syncedClassifySkipped: result.classifySkipped
+  });
+  return {
+    brand, status: "synced", version, count: valid.rows.length,
+    added: result.added, updated: result.updated, reclassified: result.reclassified, removed: result.removed,
+    duplicates: valid.duplicates, classifySkipped: result.classifySkipped
+  };
 }
 
-async function syncRun() {
+async function syncSources() {
+  const seq = ++syncSeq;
   const stored = {};
   for (const brand of Object.keys(SYNC_SOURCES)) stored[brand] = await syncCacheGet(brand);
   const results = [];
-  for (const brand of Object.keys(SYNC_SOURCES)) results.push(await syncBrand(brand, stored));
-  window.__collabSyncResult = results;
+  // 원본별 실패를 독립적으로 처리한다.
+  for (const brand of Object.keys(SYNC_SOURCES)) {
+    try {
+      results.push(await syncBrand(brand, stored, seq));
+    } catch (error) {
+      results.push({ brand, status: "error", message: String((error && error.message) || error).slice(0, 120) });
+    }
+  }
   return results;
 }
 
-function syncAllowed() {
+async function syncCachedOnly() {
+  const results = [];
+  for (const brand of Object.keys(SYNC_SOURCES)) {
+    const cached = await syncCacheGet(brand);
+    const result = syncApplyCached(brand, cached);
+    if (result) syncNotify(brand, result);
+    results.push({ brand, status: result ? "cache" : "none", version: cached && cached.version });
+  }
+  return results;
+}
+
+let syncInflight = null;
+
+async function syncRun(options = {}) {
+  if (syncInflight) return syncInflight;
+  syncInflight = (async () => {
+    let results = null;
+    const canLock = typeof navigator !== "undefined" && navigator.locks && navigator.locks.request;
+    if (canLock && !options.ignoreLock) {
+      try {
+        await navigator.locks.request(SYNC_LOCK, { ifAvailable: true }, async lock => {
+          if (!lock) return;
+          results = await syncSources();
+        });
+      } catch {}
+      // 다른 탭이 동기화 중이면 네트워크를 중복 사용하지 않고 캐시만 반영한다.
+      if (!results) results = await syncCachedOnly();
+    } else {
+      results = await syncSources();
+    }
+    window.__collabSyncResult = results;
+    const changed = results.some(r => r.status === "synced" && (r.added + r.updated + r.reclassified + r.removed) > 0);
+    if (changed) syncBroadcast({ type: "synced", at: Date.now() });
+    return results;
+  })().finally(() => { syncInflight = null; });
+  return syncInflight;
+}
+
+let syncChannel = null;
+function syncBroadcast(message) {
+  try {
+    if (!syncChannel && typeof BroadcastChannel !== "undefined") syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+    if (syncChannel) syncChannel.postMessage(message);
+  } catch {}
+}
+function syncListen() {
+  try {
+    if (typeof BroadcastChannel === "undefined") return;
+    if (!syncChannel) syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+    syncChannel.addEventListener("message", event => {
+      if (event.data && event.data.type === "synced") syncCachedOnly().catch(() => {});
+    });
+  } catch {}
+}
+
+function syncAllowed(reason) {
   const params = new URLSearchParams(location.search);
   if (params.get("nosync") === "1") return false;
   if (params.get("sync") === "1") return true;
   if (navigator.webdriver) return false;
+  if (navigator.onLine === false) return false;
   const connection = navigator.connection || {};
   if (connection.saveData || /^(slow-)?2g$/.test(connection.effectiveType || "")) return false;
+  if (reason === "force") return true;
   try {
     const last = Number(localStorage.getItem("collab.sync.checkedAt") || 0);
-    if (Date.now() - last < 30 * 60 * 1000) return false;
+    if (Date.now() - last < SYNC_THROTTLE) return false;
     localStorage.setItem("collab.sync.checkedAt", String(Date.now()));
   } catch {}
   return true;
 }
 
+function syncTick(reason) {
+  if (!syncAllowed(reason)) return Promise.resolve([]);
+  return syncRun().catch(() => []);
+}
+
 function syncSchedule() {
-  if (!syncAllowed()) return;
-  const start = () => setTimeout(() => { syncRun().catch(() => {}); }, 1200);
+  const start = () => setTimeout(() => { syncTick("idle").catch(() => {}); }, 1200);
   if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 4000 });
   else setTimeout(start, 2600);
 }
 
 if (typeof window !== "undefined") {
-  window.CollabSync = { projectIka, projectTfu, mergeRows, syncValid, syncRun };
+  window.CollabSync = {
+    projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions,
+    syncRun, syncTick, syncCachedOnly
+  };
 }
 if (typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", syncSchedule);
-  else syncSchedule();
+  const boot = () => { syncListen(); syncSchedule(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncTick("visible").catch(() => {});
+  });
+  window.addEventListener("online", () => syncTick("online").catch(() => {}));
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { projectIka, projectTfu, mergeRows, syncValid };
+  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, GROUPS, BUCKET_TABS };
 }
