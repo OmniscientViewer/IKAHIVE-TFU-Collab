@@ -32,3 +32,7 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - `web/public`은 빌드 없이 배포되므로 자산 경로는 상대 경로(`./style.css`)를 쓴다.
 - 원본 아카이브가 크게 늘면 `tools/build-archive-data.cjs`로 `data.js`를 다시 빌드한다. 런타임 동기화는 1.6배 성장 가드가 있어 큰 백필을 반영하지 못한다.
 - 감사 후보 복구는 원본 저장소의 `audit-recovery.yml`(`scripts/recover_audit_candidates.py`)이 담당한다. 후보 파일은 `data/audit/audit-candidates-2026-12-30.json`.
+- 동기화: 브라우저는 탭이 열려 있는 동안 `sync.js`가 2분마다 버전을 확인하고 5분 스로틀로 실제 요청한다. 원본 버전이 바뀐 경우에만 스냅샷을 받는다.
+- 성장 가드: 검증된 원본이 1.6배를 넘게 성장하면(대량 복구) `validateRows(..., {allowGrowth:true})`가 6배·12만 행 상한 안에서 병합을 허용한다. 기존 기록은 지우지 않고 신규만 더한다.
+- 오프라인 스냅샷은 `.github/workflows/sync-sources.yml`이 30분마다 두 원본의 공개 스냅샷을 받아 `tools/build-archive-data.cjs`로 `data.js`를 재빌드하고, 실제 변경이 있을 때만 커밋한다. `data.js` 내용이 바뀌면 빌드 도구가 `index.html`·`sw.js`의 `data.js?v=` 토큰을 내용 해시로 바꾸고 PWA 캐시 번호를 올려 이전 사본이 남지 않게 한다.
+- `app/src/main/assets/archive/data.js`는 APK에 동봉되는 별도 스냅샷이다. 웹 스냅샷 재빌드는 이 파일을 건드리지 않는다.

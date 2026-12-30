@@ -63,5 +63,28 @@ const withDesc = rows => rows.filter(row => row.desc).length;
 console.log(`ika descriptions ${withDesc(ikaRows)}/${ikaRows.length}, tfu ${withDesc(tfuRows)}/${tfuRows.length}`);
 
 const out = path.join(web, "data.js");
-fs.writeFileSync(out, "window.ARCHIVE_PREVIEW=" + JSON.stringify(data) + ";");
+const serialized = "window.ARCHIVE_PREVIEW=" + JSON.stringify(data) + ";";
+const previous = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "";
+fs.writeFileSync(out, serialized);
+
+// A new catalog must not sit behind the service worker's old data.js entry.
+// The content hash becomes the cache-busting token in both the page and the
+// worker, and the precache name advances so the old copy is dropped on activate.
+if (serialized !== previous) {
+  const hash = require("crypto").createHash("sha1").update(serialized).digest("hex").slice(0, 10);
+  const token = "data.js?v=" + hash;
+  for (const file of ["index.html", "sw.js"]) {
+    const filePath = path.join(web, file);
+    if (!fs.existsSync(filePath)) continue;
+    let text = fs.readFileSync(filePath, "utf8");
+    text = text.replace(/data\.js\?v=[A-Za-z0-9]+/g, token);
+    if (file === "sw.js") {
+      text = text.replace(/const CACHE = "ikahive-tfu-pwa-(\d+)-v(\d+)"/,
+        (_, date, version) => `const CACHE = "ikahive-tfu-pwa-${date}-v${Number(version) + 1}"`);
+    }
+    fs.writeFileSync(filePath, text);
+  }
+  console.log(`cache token ${token}`);
+}
 console.log(`wrote ${out} (${(fs.statSync(out).size / 1048576).toFixed(2)} MB)`);
+

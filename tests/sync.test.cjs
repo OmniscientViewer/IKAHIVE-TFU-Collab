@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions, GROUPS } = require("../web/public/sync.js");
+const { projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions, syncApply, SYNC_HEARTBEAT, SYNC_THROTTLE, GROUPS } = require("../web/public/sync.js");
 
 const ikaSnapshot = {
   excluded: ["EXCLUDEDID1"],
@@ -166,3 +166,41 @@ test("mergeRows는 그룹 화이트리스트를 유지한다", () => {
   const fresh = [{ id: "A", tab: "contents", group: "IVE" }];
   assert.strictEqual(mergeRows(fresh, [{ id: "A", group: "NOPE" }], { brand: "ika", previousById: prev }).rows[0].group, "IVE");
 });
+
+test("검증된 대량 복구는 성장 제한을 넘으면 병합으로 받아들인다", () => {
+  const rows = Array.from({ length: 500 }, (_, i) => ({ id: "ID" + i }));
+  assert.strictEqual(validateRows(rows, 100).reason, "growth");
+  const grown = validateRows(rows, 100, { allowGrowth: true });
+  assert.strictEqual(grown.ok, true);
+  assert.strictEqual(grown.grown, true);
+  assert.strictEqual(validateRows(Array.from({ length: 700 }, (_, i) => ({ id: "X" + i })), 100, { allowGrowth: true }).reason, "growth");
+  assert.strictEqual(validateRows([...rows, { title: "no id" }], 100, { allowGrowth: true }).reason, "growth");
+});
+
+test("성장 허용 병합도 기존 기록을 지우지 않고 신규만 더한다", () => {
+  const data = { ika: [{ id: "OLD", title: "stale" }], meta: {} };
+  global.window = { ARCHIVE_PREVIEW: data };
+  const merged = syncApply("ika", [{ id: "A" }, { id: "B" }], null, new Set(), null);
+  assert.deepStrictEqual(data.ika.map(row => row.id).sort(), ["A", "B", "OLD"]);
+  assert.strictEqual(merged.added, 2);
+  assert.strictEqual(merged.updated, 0);
+});
+
+test("장시간 열린 탭도 5분 목표 안에서 버전을 확인한다", () => {
+  assert.ok(SYNC_HEARTBEAT <= 5 * 60 * 1000);
+  assert.ok(SYNC_THROTTLE <= 5 * 60 * 1000);
+});
+
+test("data.js 캐시 토큰은 페이지와 서비스 워커가 일치한다", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "../web/public/index.html"), "utf8");
+  const sw = fs.readFileSync(path.join(__dirname, "../web/public/sw.js"), "utf8");
+  const tokens = text => [...text.matchAll(/data\.js\?v=([A-Za-z0-9]+)/g)].map(match => match[1]);
+  const page = tokens(html);
+  const worker = tokens(sw);
+  assert.ok(page.length >= 1);
+  assert.ok(worker.length >= 1);
+  assert.strictEqual(new Set([...page, ...worker]).size, 1);
+});
+
