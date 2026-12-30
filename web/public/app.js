@@ -4,6 +4,7 @@ const {pageWindow,pageItems}=window.ArchivePagination;
 const archive=window.ArchiveFilter;
 const contentIcons=window.ArchiveContentIcons;
 const player=window.CollabPlayer;
+const meta=window.ArchiveMeta;
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 const memberData={IVE:[["안유진","yujin","유진"],["가을","gaeul"],["레이","rei"],["장원영","wonyoung","원영"],["리즈","liz"],["이서","leeseo"]],KiiiKiii:[["이솔","leesol"],["지유","jiyu"],["수이","sui"],["하음","haum"],["키야","kiya"]],USPEER:[["소이","soee"],["시안","sian"],["서유","seoyu"],["다온","daon"],["채나","chaena"],["로아","roa"]]};
@@ -31,23 +32,11 @@ function img(name,alt,cls="",priority=false){
   }
   return i;
 }
+// 공용 이미지 확대 모달은 남겨 두고, 사랑타령 배너는 정적 브랜드 이미지로만 표시한다.
 const photoDialog=$("#photo-dialog");
-let activePhotoTrigger=null;
-function openPhoto(asset,name,trigger){
-  if(state.site!=="tfu")return;
-  activePhotoTrigger=trigger;
-  $("#photo-caption").textContent=name;
-  const full=$("#photo-full");full.alt=name;full.src="assets/"+asset+".webp";
-  photoDialog.showModal();
-  document.body.classList.add("photo-open");
-}
 $("#photo-close").addEventListener("click",()=>photoDialog.close());
 photoDialog.addEventListener("click",e=>{if(e.target===photoDialog)photoDialog.close()});
-photoDialog.addEventListener("close",()=>{
-  document.body.classList.remove("photo-open");
-  if(activePhotoTrigger?.isConnected)activePhotoTrigger.focus({preventScroll:true});
-  activePhotoTrigger=null;
-});
+photoDialog.addEventListener("close",()=>{document.body.classList.remove("photo-open")});
 function pickGroup(group){state.group=state.group===group?"ALL":group;state.member="ALL";if(state.expanded!==state.group)state.expanded=null;resetFilters();render();}
 function groupToggle(name){
   const open=state.expanded===name;
@@ -95,30 +84,41 @@ function hero(){
     const logo=img("sarang-banner-720","USPEER 사랑타령 로고","hero-logo",true);
     logo.width=720;logo.height=240;
     card.append(logo);
-    const open=button("","hero-select",null,()=>openPhoto("sarang-banner","USPEER 사랑타령 로고",open));
-    open.setAttribute("aria-label","USPEER 사랑타령 로고 확대");
-    open.title="USPEER 사랑타령 로고 확대";
-    card.append(open);
     visual.append(card);
   }
   h.append(intro,visual);
 }
 function members(){
   const m=$("#members"),section=$("#members-section");
-  // USPEER 멤버는 접기 없이 항상 노출한다. IVE·KiiiKiii만 그룹 선택으로 펼친다.
+  // USPEER는 항상 한 줄, IVE·KiiiKiii는 그룹을 펼치면 그 그룹만, 통합 보기에서는
+  // 전체 멤버를 가로 스크롤로 보여 준다. (ALL 칩은 모든 상태에서 첫 자리)
+  const combined=state.site==="ika"&&!state.expanded;
   const group=state.site==="tfu"?"USPEER":state.expanded;
-  section.hidden=!group;
-  m.setAttribute("aria-label",state.site==="tfu"?"USPEER 멤버":"멤버 필터");
+  section.hidden=false;
+  m.dataset.mode=combined?"scroll":"grid";
+  m.setAttribute("aria-label",state.site==="tfu"?"USPEER 멤버":combined?"멤버 필터 · 가로로 넘겨 더 보기":"멤버 필터");
   m.replaceChildren();
-  if(!group)return;
-  const pickMember=name=>{
-    if(state.member===name)state.member="ALL";
-    else{state.member=name;state.group=group}
-    resetFilters();render();
+  const list=combined?[...memberData.IVE,...memberData.KiiiKiii]:memberData[group];
+  const focusMember=name=>{
     const next=document.querySelector('#members [data-member="'+name+'"]');
     if(next)next.focus({preventScroll:true});
   };
-  for(const [name,asset,short] of memberData[group]){
+  const pickAll=()=>{
+    if(state.member==="ALL"){focusMember("ALL");return}
+    state.member="ALL";resetFilters();render();focusMember("ALL");
+  };
+  const all=button("","member",state.member==="ALL",pickAll);
+  all.dataset.member="ALL";
+  all.setAttribute("aria-label","전체 멤버");
+  all.title="전체 멤버";
+  all.append(el("span","avatar all","ALL"),el("span","member-name","전체"));
+  m.append(all);
+  const pickMember=name=>{
+    if(state.member===name)state.member="ALL";
+    else{state.member=name;if(group)state.group=group}
+    resetFilters();render();focusMember(name);
+  };
+  for(const [name,asset,short] of list){
     if(state.site==="tfu"){
       const b=button("","member member-photo",state.member===name,()=>pickMember(name));
       b.dataset.member=name;b.dataset.selected=String(state.member===name);
@@ -130,11 +130,15 @@ function members(){
       const b=button("","member",state.member===name,()=>pickMember(name));
       b.dataset.member=name;
       b.setAttribute("aria-label",name);
-      const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","",short||name));m.append(b);
+      b.title=name;
+      const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","member-name",short||name));m.append(b);
     }
   }
   $("#selected-member").textContent=state.member==="ALL"?"전체":state.member;
-  m.style.setProperty("--member-cols",String(memberData[group].length));
+  m.style.setProperty("--member-cols",String(list.length+1));
+  const syncOverflow=()=>{m.dataset.overflow=String(m.scrollWidth-m.clientWidth-m.scrollLeft>4)};
+  if(!m.dataset.bound){m.dataset.bound="1";m.addEventListener("scroll",syncOverflow,{passive:true});window.addEventListener("resize",syncOverflow)}
+  requestAnimationFrame(syncOverflow);
 }
 function nav(){const n=$("#primary-nav");n.replaceChildren();n.setAttribute("role","tablist");for(const [id,label,color] of tabs){const b=button("","tab",null,()=>{state.tab=id;resetFilters();renderNavAndGrid()});b.setAttribute("role","tab");b.setAttribute("aria-selected",String(state.tab===id));b.style.setProperty("--tab-color",color);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[id]+'</svg>';b.append(el("span","tab-label",label));n.append(b)}}
 function baseRows(){return archive.scope(data[state.site],state)}
@@ -240,9 +244,9 @@ function card(v){
   const fresh=player.newBadge(v);if(fresh)badges.append(fresh);
   thumb.append(badges);
   if(duration(v.duration))thumb.append(el("span","duration",duration(v.duration)));
-  const info=el("div","card-info");const title=el("h2","card-title",v.title);title.title=v.title;const meta=el("div","card-meta");
-  meta.append(el("span","brand-mark"+(v.group==="KiiiKiii"?" kiii":"")),el("span","channel",v.channel),el("span","sep","·"),el("span","date",v.date.replaceAll("-",".")));
-  info.append(title,meta);
+  const info=el("div","card-info");const title=el("h2","card-title",meta.splitTitleHashtags(v.title).title);title.title=v.title;const metaRow=el("div","card-meta");
+  metaRow.append(el("span","brand-mark"+(v.group==="KiiiKiii"?" kiii":"")),el("span","channel",v.channel),el("span","sep","·"),el("span","date",v.date.replaceAll("-",".")));
+  info.append(title,metaRow);
   if(v.tab==="fan"||v.tab==="live")info.append(el("p","card-bucket",v.tab==="live"?v.platform+" Live · "+v.bucket:v.bucket+(v.shorts?" · Shorts":"")));
   a.append(thumb,info);
   if(!notice){
@@ -307,6 +311,26 @@ function renderPager(count,range){
   pager.append(pagerButtons(range,goToPage),summary);
   if(range.pages>7){const form=el("form","page-jump");const input=el("input");input.type="number";input.min="1";input.max=String(range.pages);input.required=true;input.placeholder="페이지";input.setAttribute("aria-label","이동할 페이지");const b=el("button","chip","이동");b.type="submit";form.addEventListener("submit",e=>{e.preventDefault();goToPage(Number(input.value))});form.append(input,b);pager.append(form)}
 }
+// 재생 화면 키워드(그룹·멤버·채널·시리즈)는 목록의 기존 필터를 그대로 사용한다.
+const memberGroup=Object.entries(memberData).reduce((map,[group,list])=>{for(const [name] of list)map[name]=group;return map},{});
+player.setNavigator((kind,value)=>{
+  if(kind==="group"){
+    if(state.site!=="ika"||!["IVE","KiiiKiii"].includes(value))return false;
+    state.group=value;state.expanded=value;state.member="ALL";resetFilters();
+  }else if(kind==="member"){
+    const group=memberGroup[value];
+    if(!group)return false;
+    if(group!==state.site||(state.site==="ika"&&state.expanded!==group))return false;
+    state.member=value;resetFilters();
+  }else if(kind==="channel"){
+    state.channel=value;resetFilters();state.channel=value;
+  }else{
+    state.search=value;resetFilters();state.search=value;
+    $("#search").value=value;$("#clear-search").hidden=false;
+  }
+  state.page=1;render();
+  return true;
+});
 function renderGrid(){
   const grid=$("#content-grid");player.stopAll();grid.replaceChildren();player.refreshBadges();
   grid.className="video-grid"+(state.tab==="shorts"?" shorts-grid":"");

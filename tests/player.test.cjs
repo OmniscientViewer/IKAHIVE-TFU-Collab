@@ -117,7 +117,7 @@ test("본편 화면은 공식 컨트롤을 쓰고 실패 상태를 처리한다"
 test("Shorts는 세로 비율로 재생한다", () => {
   const css = read("style.css");
   const src = read("player.js");
-  assert.match(src, /dialog\.classList\.toggle\("is-shorts",Boolean\(video\.shorts\)\)/);
+  assert.match(src, /dialog\.classList\.toggle\("is-shorts",shorts\)/);
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-host\{[^}]*aspect-ratio:9\/16/);
 });
 
@@ -145,24 +145,25 @@ test("세 그룹 멤버 프로필은 같은 규격을 쓴다", () => {
   const app = read("app.js");
   assert.match(css, /\.member\{[^}]*font-size:14\.5px/);
   assert.match(css, /\.member \.avatar\{height:var\(--member-avatar,73px\);width:var\(--member-avatar,73px\)/);
-  assert.match(css, /#members\{--member-avatar:clamp\(44px,12\.6vw,53px\)/);
+  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(12\.6vw,calc\(\(100vw - 44px\)\/var\(--member-cols,7\) - 6px\)\),44px\)/, "모바일 아바타는 40~44px 유동");
   assert.doesNotMatch(css, /body\[data-site="tfu"\] \.members\{justify-content:center;gap:25px\}/);
   assert.match(app, /if\(state\.site==="tfu"\)\{[\s\S]*?const b=button\("","member member-photo"/, "USPEER는 사진+이름이 하나의 필터 버튼");
   assert.match(app, /b\.setAttribute\("aria-label",name\+" 콘텐츠 필터"\)/);
   assert.doesNotMatch(app, /member-photo[\s\S]{0,400}openPhoto/, "USPEER 프로필은 확대 모달을 열지 않는다");
 });
 
-test("USPEER 대표 로고 확대는 유지된다", () => {
+test("USPEER 대표 로고는 확대 없이 정적으로 표시된다", () => {
   const app = read("app.js");
-  assert.match(app, /openPhoto\("sarang-banner","USPEER 사랑타령 로고",open\)/);
-  assert.match(read("index.html"), /<dialog id="photo-dialog"/);
+  assert.doesNotMatch(app, /openPhoto\("sarang-banner"/);
+  assert.match(read("index.html"), /<dialog id="photo-dialog"/, "공용 확대 모달은 남는다");
 });
 
-test("IVE·KiiiKiii 그룹 카드의 접기·펼치기와 프로필 확대는 그대로다", () => {
+test("IVE·KiiiKiii 그룹 카드의 접기·펼치기와 그룹 선택은 그대로다", () => {
   const app = read("app.js");
   assert.match(app, /function groupToggle\(name\)/);
   assert.match(app, /card\.append\(pick,groupToggle\(name\)\)/);
-  assert.match(app, /function openPhoto\(asset,name,trigger\)/);
+  assert.match(app, /function pickGroup\(group\)/);
+  assert.match(read("index.html"), /<dialog id="photo-dialog"/, "공용 확대 모달은 남는다");
 });
 
 test("공지 항목은 영상이 아니므로 원문 링크를 유지한다", () => {

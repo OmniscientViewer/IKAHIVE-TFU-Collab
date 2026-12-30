@@ -21,7 +21,7 @@ const SYNC_CACHE = "collab-sync-v2";
 const SYNC_LOCK = "collab-sync-run";
 const SYNC_CHANNEL = "collab-sync";
 // 표시용 메타데이터. YouTube 썸네일 주소는 화질 사다리가 계산하므로 저장하지 않는다.
-const SYNC_MUTABLE = ["title", "date", "published_at", "duration", "channel", "thumbnail"];
+const SYNC_MUTABLE = ["title", "date", "published_at", "duration", "channel", "thumbnail", "keywords", "desc", "era"];
 const SYNC_MIN_RATIO = 0.8;
 const SYNC_MAX_GROWTH = 1.6;
 const SYNC_MAX_RECLASS = 0.2;
@@ -60,6 +60,40 @@ function syncMembers(item) {
   return [];
 }
 
+// 원본이 제공하는 해시태그·설명·시리즈 표기를 표시용으로만 다듬어 보존한다.
+// (변환 단계에서 이 필드들이 빠져 재생 화면에 키워드가 비어 보이던 원인)
+function syncHashtags(item) {
+  const out = [];
+  const seen = new Set();
+  const push = value => {
+    const text = String(value || "").trim();
+    if (!text) return;
+    const body = text.replace(/^#/, "").trim();
+    if (!body || /^\d+$/.test(body)) return;
+    const key = body.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push("#" + body);
+  };
+  for (const tag of Array.isArray(item.description_hashtags) ? item.description_hashtags : []) push(tag);
+  if (!out.length && typeof item.description === "string") {
+    for (const match of item.description.matchAll(/(?<![\p{L}\p{N}_/.:%-])#([^\s#]+)/gu)) push(match[1]);
+  }
+  return out.slice(0, 12);
+}
+
+function syncDesc(item) {
+  const text = typeof item.description === "string" ? item.description : typeof item.content === "string" ? item.content : "";
+  const meta = typeof window !== "undefined" && window.ArchiveMeta;
+  const clean = meta ? meta.simplifiedDescription(text) : text;
+  return clean.slice(0, 240);
+}
+
+function syncEra(item) {
+  const list = Array.isArray(item.era_tags) ? item.era_tags : Array.isArray(item.playlists) ? item.playlists : [];
+  return list.filter(value => typeof value === "string" && value.trim()).slice(0, 6);
+}
+
 function projectIka(snapshot) {
   const excluded = new Set(snapshot.excluded || []);
   const files = snapshot.files || {};
@@ -81,7 +115,10 @@ function projectIka(snapshot) {
         shorts: !!item.shorts,
         category: item.category || "",
         published_at: item.published_at || "",
-        thumbnail: syncThumb(item.thumbnail_url)
+        thumbnail: syncThumb(item.thumbnail_url),
+        keywords: syncHashtags(item),
+        desc: syncDesc(item),
+        era: syncEra(item)
       });
     }
   }
@@ -104,7 +141,10 @@ function projectTfu(snapshot) {
     shorts: !!item.shorts,
     category: item.category || "",
     published_at: item.published_at || "",
-    thumbnail: syncThumb(item.thumbnail || item.thumbnail_url)
+    thumbnail: syncThumb(item.thumbnail || item.thumbnail_url),
+    keywords: syncHashtags(item),
+    desc: syncDesc(item),
+    era: syncEra(item)
   }));
 }
 
@@ -458,6 +498,7 @@ function syncSchedule() {
 if (typeof window !== "undefined") {
   window.CollabSync = {
     projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions,
+    syncHashtags, syncDesc, syncEra, SYNC_MUTABLE,
     syncRun, syncTick, syncCachedOnly
   };
 }
@@ -472,5 +513,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, GROUPS, BUCKET_TABS };
+  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, syncHashtags, syncDesc, syncEra, SYNC_MUTABLE, GROUPS, BUCKET_TABS };
 }
