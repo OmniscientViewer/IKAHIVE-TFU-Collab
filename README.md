@@ -2,7 +2,7 @@
 
 독립 Android 앱 프로젝트. 기존 IKAHIVE 앱 또는 IKAHIVE-Web/TIME-FOR-US-Web 저장소를 변경하지 않는다.
 
-- 공개 통합 웹: https://ikahive-time-for-us.softbrush512.chatgpt.site/
+- 공개 통합 웹: https://ikahive-timeforus.vercel.app/
 - QA 앱 ID: `kr.ikahive.collab.qa` (기존 앱과 별도로 설치)
 - 정식 앱 예정 ID: `kr.ikahive.collab` (QA 승인 전 배포하지 않음)
 - 버전: 0.1.0-qa / versionCode 1
