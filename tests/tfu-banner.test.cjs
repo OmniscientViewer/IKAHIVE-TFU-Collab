@@ -6,18 +6,20 @@ const path = require("node:path");
 const PUBLIC = path.join(__dirname, "..", "web", "public");
 const read = name => fs.readFileSync(path.join(PUBLIC, name), "utf8");
 
-test("USPEER 멤버는 접기 없이 항상 노출된다", () => {
+test("USPEER 멤버는 그룹 분할 없이 항상 여섯 명이 노출된다", () => {
   const app = read("app.js");
-  assert.doesNotMatch(app, /groupToggle\("USPEER"\)/);
-  assert.match(app, /const group=state\.site==="tfu"\?"USPEER":state\.expanded/);
-  assert.match(app, /m\.setAttribute\("aria-label",state\.site==="tfu"\?"USPEER 멤버"/);
-  assert.match(app, /section\.hidden=false/, "멤버 줄은 접히지 않는다");
+  assert.match(app, /if\(state\.site==="tfu"\)\{[\s\S]*?m\.dataset\.mode="grid"/, "USPEER는 단일 그룹 레이아웃");
+  assert.match(app, /m\.setAttribute\("aria-label","USPEER 멤버"\)/);
+  assert.match(app, /for\(const \[name,asset,short\] of list\)m\.append\(memberButton\(name,asset,short,true\)\)/);
+  assert.doesNotMatch(app, /groupToggle|member-group[\s\S]{0,80}USPEER/, "USPEER에는 그룹 선택 구조를 두지 않는다");
+  assert.doesNotMatch(read("style.css"), /body\[data-site="tfu"\] \.members\[data-mode="split"\]/, "USPEER 멤버 CSS는 그대로 둔다");
 });
 
-test("IVE·KiiiKiii 접기 시스템은 그대로 남는다", () => {
+test("IVE·KiiiKiii 그룹은 배너와 세그먼트 버튼 하나로 움직인다", () => {
   const app = read("app.js");
-  assert.match(app, /function groupToggle\(name\)/);
-  assert.match(app, /card\.append\(pick,groupToggle\(name\)\)/);
+  assert.match(app, /for\(const name of \["ALL","IVE","KiiiKiii"\]\)group\.append\(button\(name/);
+  assert.match(app, /card\.addEventListener\("click",\(\)=>pickGroup\(name\)\)/);
+  assert.doesNotMatch(app, /state\.expanded|groupToggle/);
 });
 
 test("USPEER 배너는 20% 낮은 높이와 Youth Blue × Rose 그라데이션을 쓴다", () => {

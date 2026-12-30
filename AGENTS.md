@@ -8,7 +8,7 @@
 
 - `web/public/` — Vercel Root Directory(`web`)가 그대로 배포하는 정적 자산. 빌드 단계 없음.
   - `index.html` — 헤더·히어로·멤버·5대 메뉴·본편 dialog 마크업
-  - `app.js` — 상태(`state`)와 렌더링. `state.site`(`ika`/`tfu`), `state.expanded`(그룹), `state.member`
+  - `app.js` — 상태(`state`)와 렌더링. `state.site`(`ika`/`tfu`), `state.group`(`ALL`/`IVE`/`KiiiKiii`/`USPEER`), `state.member`
   - `player.js` — 미리보기 임베드와 본편 dialog, YouTube IFrame API 메시지 처리
   - `sync.js` — 원본 스냅샷 버전 비교 후 병합. `SYNC_MUTABLE` 필드만 갱신한다
   - `data.js` — 빌드된 아카이브(`window.ARCHIVE_PREVIEW`)

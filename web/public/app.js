@@ -10,7 +10,7 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const memberData={IVE:[["안유진","yujin","유진"],["가을","gaeul"],["레이","rei"],["장원영","wonyoung","원영"],["리즈","liz"],["이서","leeseo"]],KiiiKiii:[["이솔","leesol"],["지유","jiyu"],["수이","sui"],["하음","haum"],["키야","kiya"]],USPEER:[["소이","soee"],["시안","sian"],["서유","seoyu"],["다온","daon"],["채나","chaena"],["로아","roa"]]};
 const tabs=[["contents","Contents","#7db7f0"],["shorts","Shorts","#e994af"],["live","Live","#f1a18d"],["fan","Fan Contents","#b4a2ec"],["awards","Chart & Awards","#e9c678"]];
 const icons={contents:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',shorts:'<rect x="7" y="3" width="10" height="18" rx="2.3"/><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor" stroke="none"/>',live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.1 7.1a6.9 6.9 0 0 0 0 9.8m9.8-9.8a6.9 6.9 0 0 1 0 9.8M4.4 4.4a10.6 10.6 0 0 0 0 15.2m15.2-15.2a10.6 10.6 0 0 1 0 15.2"/>',fan:'<path d="M12 20s-8-4.5-8-10a4.4 4.4 0 0 1 8-2.4 4.4 4.4 0 0 1 8 2.4c0 5.5-8 10-8 10z"/>',awards:'<path d="M8 4.5h8v4a4 4 0 0 1-8 0zm0 2H4.5v1a3.5 3.5 0 0 0 3.5 3.5m8-4.5h3.5v1a3.5 3.5 0 0 1-3.5 3.5M12 12.5v5m-4 2h8m-6-2h4"/>'};
-const state={site:"ika",group:"ALL",expanded:null,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
+const state={site:"ika",group:"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
 // Remember only the selected archive on this device. Content remains a public snapshot.
 try{const saved=localStorage.getItem("collab.archive");if(saved==="tfu"){state.site="tfu";state.group="USPEER"}}catch{}
 function saveBrand(){try{localStorage.setItem("collab.archive",state.site)}catch{}}
@@ -37,32 +37,17 @@ const photoDialog=$("#photo-dialog");
 $("#photo-close").addEventListener("click",()=>photoDialog.close());
 photoDialog.addEventListener("click",e=>{if(e.target===photoDialog)photoDialog.close()});
 photoDialog.addEventListener("close",()=>{document.body.classList.remove("photo-open")});
-function pickGroup(group){state.group=state.group===group?"ALL":group;state.member="ALL";if(state.expanded!==state.group)state.expanded=null;resetFilters();render();}
-function groupToggle(name){
-  const open=state.expanded===name;
-  const b=button("","group-toggle",null,()=>{
-    state.expanded=open?null:name;
-    state.member="ALL";
-    render();
-    const next=document.querySelector('.group-toggle[data-group="'+name+'"]');
-    if(next)next.focus({preventScroll:true});
-  });
-  b.dataset.group=name;
-  b.setAttribute("aria-expanded",String(open));
-  b.setAttribute("aria-controls","members");
-  b.setAttribute("aria-label",name+" 멤버 "+(open?"접기":"펼치기"));
-  b.title=name+" 멤버 "+(open?"접기":"펼치기");
-  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
-  return b;
-}
+function pickGroup(group){state.group=state.group===group?"ALL":group;state.member="ALL";resetFilters();render();}
 function groupCard(name,asset){
-  const card=el("div","hero-group"+(state.group===name?" selected":""));
+  // 배너 전체가 그룹 선택 영역이다. 선택된 배너를 다시 누르면 전체 보기로 돌아온다.
+  const card=el("button","hero-group"+(state.group===name?" selected":""));
+  card.type="button";
   card.dataset.group=name;
+  card.setAttribute("aria-pressed",String(state.group===name));
+  card.setAttribute("aria-label",name+" 그룹");
+  card.title=state.group===name?name+" 선택 해제 · 전체 보기":name+" 그룹 보기";
   card.append(img(asset,name+" 단체 사진","",true),el("span","group-name",name));
-  const pick=button("","hero-select",state.group===name,()=>pickGroup(name));
-  pick.setAttribute("aria-label",name+" 콘텐츠 보기");
-  pick.title=name+" 콘텐츠 보기";
-  card.append(pick,groupToggle(name));
+  card.addEventListener("click",()=>pickGroup(name));
   return card;
 }
 function hero(){
@@ -72,7 +57,9 @@ function hero(){
   intro.append(el("h2","hero-title",state.site==="ika"?"IVE · KiiiKiii":"USPEER"),el("p","hero-sub",state.site==="ika"?"아이브와 키키의 영상 아카이브":"유스피어의 영상 아카이브"));
   if(state.site==="ika"){
     const group=el("div","group-select");
-    for(const name of ["IVE","KiiiKiii"])group.append(button(name,"",state.group===name,()=>pickGroup(name)));
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label","그룹 선택");
+    for(const name of ["ALL","IVE","KiiiKiii"])group.append(button(name,"",state.group===name,()=>pickGroup(name)));
     intro.append(group);
   }
   const visual=el("div","hero-visual");
@@ -90,46 +77,51 @@ function hero(){
 }
 function members(){
   const m=$("#members"),section=$("#members-section");
-  // USPEER는 항상 한 줄, IVE·KiiiKiii는 그룹을 펼치면 그 그룹만, 통합 보기에서는
-  // 전체 멤버를 가로 스크롤로 보여 준다. 전체 보기는 별도 ALL 프로필 없이
-  // 같은 멤버를 다시 누르는 것으로 돌아온다(state.member==="ALL").
-  const combined=state.site==="ika"&&!state.expanded;
-  const group=state.site==="tfu"?"USPEER":state.expanded;
   section.hidden=false;
-  m.dataset.mode=combined?"scroll":"grid";
-  m.setAttribute("aria-label",state.site==="tfu"?"USPEER 멤버":combined?"멤버 필터 · 가로로 넘겨 더 보기":"멤버 필터");
   m.replaceChildren();
-  const list=combined?[...memberData.IVE,...memberData.KiiiKiii]:memberData[group];
   const focusMember=name=>{
     const next=document.querySelector('#members [data-member="'+name+'"]');
     if(next)next.focus({preventScroll:true});
   };
   const pickMember=name=>{
-    if(state.member===name)state.member="ALL";
-    else{state.member=name;if(group)state.group=group}
+    // 같은 멤버를 다시 누르면 멤버 필터를 해제한다. 그룹 상태는 건드리지 않는다.
+    state.member=state.member===name?"ALL":name;
     resetFilters();render();focusMember(name);
   };
-  for(const [name,asset,short] of list){
-    if(state.site==="tfu"){
-      const b=button("","member member-photo",state.member===name,()=>pickMember(name));
-      b.dataset.member=name;b.dataset.selected=String(state.member===name);
-      b.setAttribute("aria-label",name+" 콘텐츠 필터");
-      b.title=name+" 콘텐츠 필터";
-      const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","member-name",short||name));
-      m.append(b);
-    }else{
-      const b=button("","member",state.member===name,()=>pickMember(name));
-      b.dataset.member=name;
-      b.setAttribute("aria-label",name);
-      b.title=name;
-      const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","member-name",short||name));m.append(b);
+  const memberButton=(name,asset,short,photo)=>{
+    const b=button("","member"+(photo?" member-photo":""),state.member===name,()=>pickMember(name));
+    b.dataset.member=name;
+    if(photo){b.dataset.selected=String(state.member===name);b.setAttribute("aria-label",name+" 콘텐츠 필터");b.title=name+" 콘텐츠 필터";}
+    else{b.setAttribute("aria-label",name);b.title=name;}
+    const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","member-name",short||name));
+    return b;
+  };
+  if(state.site==="tfu"){
+    // USPEER는 단일 그룹 아카이브다. 그룹 분할 없이 6명을 한 줄로 유지한다.
+    m.dataset.mode="grid";
+    m.removeAttribute("data-overflow");
+    m.setAttribute("aria-label","USPEER 멤버");
+    const list=memberData.USPEER;
+    for(const [name,asset,short] of list)m.append(memberButton(name,asset,short,true));
+    m.style.setProperty("--member-cols",String(list.length));
+  }else{
+    // IVE는 좌측, KiiiKiii는 우측 절반이다. 그룹을 하나 고르면 반대쪽은 자리를
+    // 지킨 채 사라지므로(모바일은 접힘) 멤버가 좌우로 움직이지 않는다.
+    m.dataset.mode="split";
+    m.removeAttribute("data-overflow");
+    m.setAttribute("aria-label","멤버 필터");
+    for(const [name,list] of [["IVE",memberData.IVE],["KiiiKiii",memberData.KiiiKiii]]){
+      const block=el("div","member-group");
+      block.dataset.group=name;
+      const muted=state.group!=="ALL"&&state.group!==name;
+      block.classList.toggle("is-muted",muted);
+      if(muted){block.setAttribute("aria-hidden","true");block.inert=true}
+      block.style.setProperty("--member-cols",String(list.length));
+      for(const [member,asset,short] of list)block.append(memberButton(member,asset,short,false));
+      m.append(block);
     }
   }
   $("#selected-member").textContent=state.member==="ALL"?"전체":state.member;
-  m.style.setProperty("--member-cols",String(list.length));
-  const syncOverflow=()=>{m.dataset.overflow=String(m.scrollWidth-m.clientWidth-m.scrollLeft>4)};
-  if(!m.dataset.bound){m.dataset.bound="1";m.addEventListener("scroll",syncOverflow,{passive:true});window.addEventListener("resize",syncOverflow)}
-  requestAnimationFrame(syncOverflow);
 }
 function nav(){const n=$("#primary-nav");n.replaceChildren();n.setAttribute("role","tablist");for(const [id,label,color] of tabs){const b=button("","tab",null,()=>{state.tab=id;resetFilters();renderNavAndGrid()});b.setAttribute("role","tab");b.setAttribute("aria-selected",String(state.tab===id));b.style.setProperty("--tab-color",color);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[id]+'</svg>';b.append(el("span","tab-label",label));n.append(b)}}
 function baseRows(){return archive.scope(data[state.site],state)}
@@ -307,11 +299,12 @@ const memberGroup=Object.entries(memberData).reduce((map,[group,list])=>{for(con
 player.setNavigator((kind,value)=>{
   if(kind==="group"){
     if(state.site!=="ika"||!["IVE","KiiiKiii"].includes(value))return false;
-    state.group=value;state.expanded=value;state.member="ALL";resetFilters();
+    state.group=value;state.member="ALL";resetFilters();
   }else if(kind==="member"){
     const group=memberGroup[value];
     if(!group)return false;
-    if(group!==state.site||(state.site==="ika"&&state.expanded!==group))return false;
+    const visible=state.site==="tfu"?group==="USPEER":(group!=="USPEER"&&(state.group==="ALL"||state.group===group));
+    if(!visible)return false;
     state.member=value;resetFilters();
   }else if(kind==="channel"){
     state.channel=value;resetFilters();state.channel=value;
@@ -339,6 +332,6 @@ function renderGrid(){
 }
 function renderNavAndGrid(){nav();renderGrid()}
 function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
-document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",expanded:null,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
+document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
 $("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
 window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();player.refreshBadges();window.scrollTo(0,y)});render();
