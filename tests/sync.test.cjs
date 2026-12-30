@@ -186,9 +186,9 @@ test("성장 허용 병합도 기존 기록을 지우지 않고 신규만 더한
   assert.strictEqual(merged.updated, 0);
 });
 
-test("장시간 열린 탭도 5분 목표 안에서 버전을 확인한다", () => {
-  assert.ok(SYNC_HEARTBEAT <= 5 * 60 * 1000);
-  assert.ok(SYNC_THROTTLE <= 5 * 60 * 1000);
+test("장시간 열린 탭도 60초 목표 안에서 버전을 확인한다", () => {
+  assert.ok(SYNC_HEARTBEAT <= 60 * 1000);
+  assert.ok(SYNC_THROTTLE <= 60 * 1000);
 });
 
 test("data.js 캐시 토큰은 페이지와 서비스 워커가 일치한다", () => {

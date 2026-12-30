@@ -30,11 +30,11 @@ const SYNC_MAX_GROWTH = 1.6;
 const SYNC_MAX_REBUILD = 6;
 const SYNC_REBUILD_ROW_CAP = 120000;
 const SYNC_MAX_RECLASS = 0.2;
-// The version file is small, so a tab that stays open rechecks it often enough
-// to meet the five-minute sync target. A snapshot is only downloaded when the
-// version actually changed.
-const SYNC_THROTTLE = 5 * 60 * 1000;
-const SYNC_HEARTBEAT = 2 * 60 * 1000;
+// The version file is small, so a tab that stays open rechecks it every minute
+// to meet the 60-second sync target. A snapshot is only downloaded when the
+// version actually changed, so the steady-state cost is one small JSON per tab.
+const SYNC_THROTTLE = 55 * 1000;
+const SYNC_HEARTBEAT = 60 * 1000;
 
 // 원본 bucket → 콜라보 탭 변환 규칙(기존 스냅샷 8,994건과 100% 일치 확인).
 const BUCKET_TABS = {
@@ -534,8 +534,8 @@ if (typeof document !== "undefined") {
     syncListen();
     syncSchedule();
     // A tab left open must still notice a source update, not only when it is
-    // re-focused. The throttle inside syncAllowed keeps this to one version
-    // check every few minutes.
+    // re-focused. The throttle inside syncAllowed keeps this to one small
+    // version check per minute.
     setInterval(() => { syncTick("interval").catch(() => {}); }, SYNC_HEARTBEAT);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
