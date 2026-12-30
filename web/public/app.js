@@ -15,9 +15,8 @@ function saveBrand(){try{localStorage.setItem("collab.archive",state.site)}catch
 
 function resetFilters(){Object.assign(state,{category:"All",year:"All",channel:"All",platform:"All",format:"All",page:1,awardYear:"All",awardType:"All",awardPage:1});}
 function resetFacets(){Object.assign(state,{year:"All",channel:"All",page:1});}
-const siteLink=()=>state.site==="tfu"?"https://uspeer-timeforus.vercel.app/":"https://www.ikahive.kr/";
 function button(text,cls,pressed,click){const b=el("button",cls,text);b.type="button";if(pressed!==null)b.setAttribute("aria-pressed",String(pressed));b.addEventListener("click",click);return b;}
-function img(name,alt,cls=""){const i=el("img",cls);i.src="assets/"+name+".webp";i.alt=alt;i.decoding="async";return i;}
+function img(name,alt,cls="",priority=false){const i=el("img",cls);i.src="assets/"+name+".webp";i.alt=alt;i.decoding="async";i.loading=priority?"eager":"lazy";if(priority)i.fetchPriority="high";return i;}
 const photoDialog=$("#photo-dialog");
 let activePhotoTrigger=null;
 function openPhoto(asset,name,trigger){
@@ -62,7 +61,7 @@ function groupToggle(name){
 }
 function groupCard(name,asset){
   const card=el("div","hero-group"+(state.group===name?" selected":""));
-  card.append(img(asset,name+" 단체 사진"),el("span","group-name",name));
+  card.append(img(asset,name+" 단체 사진","",true),el("span","group-name",name));
   const pick=button("","hero-select",state.group===name,()=>pickGroup(name));
   pick.setAttribute("aria-label",name+" 콘텐츠 보기");
   pick.title=name+" 콘텐츠 보기";
@@ -83,9 +82,8 @@ function hero(){
   if(state.site==="ika"){
     for(const [name,asset] of [["IVE","ive"],["KiiiKiii","kiii"]])visual.append(groupCard(name,asset));
   }else{
-    visual.append(photoButton("sarang-banner","사랑타령 배너","hero-logo-panel"));
     const card=el("div","hero-group");
-    card.append(img("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진"));
+    card.append(img("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진","",true));
     const open=button("","hero-select",null,()=>openPhoto("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진",open));
     open.setAttribute("aria-label","USPEER 단체 콘셉트 사진 확대");
     open.title="USPEER 단체 콘셉트 사진 확대";
@@ -171,11 +169,31 @@ function filters(rows){
 function duration(s){if(!Number.isFinite(s)||s<=0)return "";let h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=Math.floor(s%60);return h?h+":"+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"):m+":"+String(ss).padStart(2,"0")}
 function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
 function videoUrl(v){return safeUrl(v.url)||"https://www.youtube.com/"+(v.shorts?"shorts/":"watch?v=")+encodeURIComponent(v.id)}
+const THUMB_QUALITIES=["maxresdefault","sddefault","hqdefault","mqdefault"];
+const THUMB_MIN_WIDTH={maxresdefault:1200,sddefault:600,hqdefault:440,mqdefault:300};
+const thumbAudit=window.THUMB_AVAILABILITY||{};
+const thumbRanks=(()=>{try{return JSON.parse(localStorage.getItem("collab.thumb-quality")||"{}")||{}}catch{return {}}})();
+let thumbFlush=0;
+function thumbSave(){if(thumbFlush)return;thumbFlush=setTimeout(()=>{thumbFlush=0;try{localStorage.setItem("collab.thumb-quality",JSON.stringify(thumbRanks))}catch{}},600)}
+function thumbSrc(id,rank){return "https://i.ytimg.com/vi/"+encodeURIComponent(id)+"/"+THUMB_QUALITIES[rank]+".jpg"}
+function hydrateThumb(im,id,startRank=0){
+  const apply=rank=>{im.dataset.rank=String(rank);im.src=thumbSrc(id,rank)};
+  const step=rank=>{if(rank>=THUMB_QUALITIES.length){im.remove();return}if(rank>0){thumbRanks[id]=rank;thumbSave()}apply(rank)};
+  im.addEventListener("load",()=>{
+    const rank=Number(im.dataset.rank)||0;
+    if(im.naturalWidth<THUMB_MIN_WIDTH[THUMB_QUALITIES[rank]]){step(rank+1);return}
+    if(rank>0&&thumbRanks[id]!==rank){thumbRanks[id]=rank;thumbSave()}
+  });
+  im.addEventListener("error",()=>step((Number(im.dataset.rank)||0)+1));
+  apply(thumbRanks[id]??thumbAudit[id]??startRank);
+  return im
+}
+
 function card(v){
   const notice=v.tab==="notice";const marks=contentIcons.forVideo(v,state.site);
   const a=el("a","video-card");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label",marks.map(m=>m.label).join(" · ")+" — "+v.title+(notice?" — 공지 원문 열기":" — YouTube에서 열기"));
   const thumb=el("div","thumb");const f=el("div","thumb-fallback");f.append(el("span","",notice?"공지 원문":"썸네일 연결 대기"));thumb.append(f);
-  const im=el("img","image");im.src=safeUrl(v.thumbnail)||"https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg";im.alt="";im.loading="lazy";im.decoding="async";im.addEventListener("error",()=>{if(!notice&&!im.dataset.fallback){im.dataset.fallback="1";im.src="https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg"}else im.remove()});thumb.append(im);
+  const im=el("img","image");im.alt="";im.width=1280;im.height=720;im.loading="lazy";im.decoding="async";const customThumb=safeUrl(v.thumbnail);if(customThumb&&!/i\.ytimg\.com\/vi\//.test(customThumb)){im.src=customThumb;im.addEventListener("error",()=>hydrateThumb(im,v.id))}else hydrateThumb(im,v.id);thumb.append(im);
   const badges=el("div","content-marks");for(const mark of marks)badges.append(contentBadge(mark));thumb.append(badges);
   if(duration(v.duration))thumb.append(el("span","duration",duration(v.duration)));
   thumb.append(el("span","play-pill",notice?"공지 원문 보기":"▶ YouTube에서 보기"));
@@ -196,7 +214,7 @@ function renderStats(grid){
   const g=el("div","stats-grid"),panel=el("section","stats-panel");
   panel.append(el("h2","","Music Video"),el("p","sub","저장된 MV 조회수 · 실시간 수치 아님"));
   const max=Math.max(1,...stats.map(s=>s.views));
-  for(const v of stats){const a=el("a","stat-row");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";const im=el("img");im.src="https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg";im.alt="";im.loading="lazy";im.addEventListener("error",()=>im.remove());const d=el("div");d.append(el("h3","stat-title",v.title),el("p","stat-value",v.views.toLocaleString("ko-KR")+" views"),el("small","",v.group+" · "+String(v.observed||v.released||"").slice(0,10)));const bar=el("div","stat-bar");const fill=el("i");fill.style.width=(v.views/max*100)+"%";bar.append(fill);d.append(bar);a.append(im,d);panel.append(a)}
+  for(const v of stats){const a=el("a","stat-row");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";const im=el("img");im.alt="";im.width=320;im.height=180;im.loading="lazy";im.decoding="async";hydrateThumb(im,v.id,3);const d=el("div");d.append(el("h3","stat-title",v.title),el("p","stat-value",v.views.toLocaleString("ko-KR")+" views"),el("small","",v.group+" · "+String(v.observed||v.released||"").slice(0,10)));const bar=el("div","stat-bar");const fill=el("i");fill.style.width=(v.views/max*100)+"%";bar.append(fill);d.append(bar);a.append(im,d);panel.append(a)}
   if(!stats.length)panel.append(el("p","sub","해당 조회수 기록이 없습니다."));
   const award=el("section","stats-panel");const heading=el("h2","","Awards");award.append(heading,el("p","sub","수상 기록 "+awards.length.toLocaleString("ko-KR")+"건"));
   const opts=el("div","facet-selects award-facets");
@@ -253,6 +271,6 @@ function renderGrid(){
   renderPager(list.length,range);
 }
 function renderNavAndGrid(){nav();renderGrid()}
-function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#source-site").href=siteLink();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
+function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
 document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",expanded:null,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
 $("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});render();
