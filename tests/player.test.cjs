@@ -145,10 +145,11 @@ test("세 그룹 멤버 프로필은 같은 규격을 쓴다", () => {
   const app = read("app.js");
   assert.match(css, /\.member\{[^}]*font-size:14\.5px/);
   assert.match(css, /\.member \.avatar\{height:var\(--member-avatar,73px\);width:var\(--member-avatar,73px\)/);
-  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(13\.6vw,calc\(\(100vw - 28px\)\/var\(--member-cols,6\) - 4px\)\),44px\)/, "모바일 아바타는 40~44px 유동");
-  assert.match(css, /#members\[data-mode="scroll"\]\{--member-avatar:44px/, "통합 보기는 아바타를 44px로 고정한다");
+  assert.match(css, /#members\[data-mode="split"\]\{--member-avatar:clamp\(40px,calc\(\(100vw - 68px\)\/6\),44px\);--member-gap:8px\}/, "모바일 아바타는 40~44px 유동");
+  assert.match(css, /\.members\[data-mode="split"\] \.member-group\{display:grid;grid-template-columns:repeat\(var\(--member-cols,6\),minmax\(0,var\(--member-avatar,73px\)\)\);justify-content:center;gap:var\(--member-gap,16px\)/, "두 그룹이 같은 프로필·간격을 쓴다");
   assert.doesNotMatch(css, /body\[data-site="tfu"\] \.members\{justify-content:center;gap:25px\}/);
-  assert.match(app, /if\(state\.site==="tfu"\)\{[\s\S]*?const b=button\("","member member-photo"/, "USPEER는 사진+이름이 하나의 필터 버튼");
+  assert.match(app, /if\(state\.site==="tfu"\)\{[\s\S]*?memberButton\(name,asset,short,true\)/, "USPEER는 사진+이름이 하나의 필터 버튼");
+  assert.match(app, /const b=button\("","member"\+\(photo\?" member-photo":""\),state\.member===name/, "그룹 멤버와 같은 규격의 버튼");
   assert.match(app, /b\.setAttribute\("aria-label",name\+" 콘텐츠 필터"\)/);
   assert.doesNotMatch(app, /member-photo[\s\S]{0,400}openPhoto/, "USPEER 프로필은 확대 모달을 열지 않는다");
 });
@@ -159,11 +160,10 @@ test("USPEER 대표 로고는 확대 없이 정적으로 표시된다", () => {
   assert.match(read("index.html"), /<dialog id="photo-dialog"/, "공용 확대 모달은 남는다");
 });
 
-test("IVE·KiiiKiii 그룹 카드의 접기·펼치기와 그룹 선택은 그대로다", () => {
+test("IVE·KiiiKiii 그룹 카드는 배너 하나로 선택하고 다시 누르면 전체로 돌아온다", () => {
   const app = read("app.js");
-  assert.match(app, /function groupToggle\(name\)/);
-  assert.match(app, /card\.append\(pick,groupToggle\(name\)\)/);
-  assert.match(app, /function pickGroup\(group\)/);
+  assert.match(app, /function pickGroup\(group\)\{state\.group=state\.group===group\?"ALL":group/);
+  assert.match(app, /const card=el\("button","hero-group"/);
   assert.match(read("index.html"), /<dialog id="photo-dialog"/, "공용 확대 모달은 남는다");
 });
 
