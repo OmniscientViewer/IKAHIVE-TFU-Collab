@@ -30,5 +30,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/sync/tfu/:path*",
+      "destination": "https://uspeer-timeforus.vercel.app/api/:path*"
+    }
   ]
 }

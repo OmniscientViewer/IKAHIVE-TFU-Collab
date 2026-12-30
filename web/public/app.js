@@ -61,6 +61,7 @@ function groupToggle(name){
 }
 function groupCard(name,asset){
   const card=el("div","hero-group"+(state.group===name?" selected":""));
+  card.dataset.group=name;
   card.append(img(asset,name+" 단체 사진","",true),el("span","group-name",name));
   const pick=button("","hero-select",state.group===name,()=>pickGroup(name));
   pick.setAttribute("aria-label",name+" 콘텐츠 보기");
@@ -83,6 +84,7 @@ function hero(){
     for(const [name,asset] of [["IVE","ive"],["KiiiKiii","kiii"]])visual.append(groupCard(name,asset));
   }else{
     const card=el("div","hero-group");
+    card.dataset.group="USPEER";
     card.append(img("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진","",true));
     const open=button("","hero-select",null,()=>openPhoto("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진",open));
     open.setAttribute("aria-label","USPEER 단체 콘셉트 사진 확대");
@@ -171,21 +173,47 @@ function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?
 function videoUrl(v){return safeUrl(v.url)||"https://www.youtube.com/"+(v.shorts?"shorts/":"watch?v=")+encodeURIComponent(v.id)}
 const THUMB_QUALITIES=["maxresdefault","sddefault","hqdefault","mqdefault"];
 const THUMB_MIN_WIDTH={maxresdefault:1200,sddefault:600,hqdefault:440,mqdefault:300};
+const THUMB_TTL_OK=7*864e5,THUMB_TTL_MISS=864e5,THUMB_MAX_ENTRIES=3000;
 const thumbAudit=window.THUMB_AVAILABILITY||{};
-const thumbRanks=(()=>{try{return JSON.parse(localStorage.getItem("collab.thumb-quality")||"{}")||{}}catch{return {}}})();
+const thumbStore=(()=>{try{const raw=JSON.parse(localStorage.getItem("collab.thumb.v2")||"{}");return raw&&typeof raw==="object"?raw:{}}catch{return{}}})();
+const thumbSession=new Map();
 let thumbFlush=0;
-function thumbSave(){if(thumbFlush)return;thumbFlush=setTimeout(()=>{thumbFlush=0;try{localStorage.setItem("collab.thumb-quality",JSON.stringify(thumbRanks))}catch{}},600)}
+function thumbSave(){
+  if(thumbFlush)return;
+  thumbFlush=setTimeout(()=>{
+    thumbFlush=0;
+    const cutoff=Date.now()-30*864e5;
+    const ids=Object.keys(thumbStore);
+    if(ids.length>THUMB_MAX_ENTRIES)for(const id of ids)if(!(thumbStore[id]&&thumbStore[id].t>cutoff))delete thumbStore[id];
+    try{localStorage.setItem("collab.thumb.v2",JSON.stringify(thumbStore))}catch{}
+  },800)
+}
+function thumbRecord(id,rank){thumbStore[id]={r:rank,t:Date.now()};thumbSession.set(id,rank);thumbSave()}
+function thumbStart(id,startRank){
+  if(thumbSession.has(id))return thumbSession.get(id);
+  const entry=thumbStore[id];
+  if(entry&&Number.isFinite(entry.r)){
+    const ttl=entry.r>=THUMB_QUALITIES.length?THUMB_TTL_MISS:THUMB_TTL_OK;
+    if(Date.now()-(entry.t||0)<ttl)return entry.r;
+  }
+  return thumbAudit[id]??startRank
+}
 function thumbSrc(id,rank){return "https://i.ytimg.com/vi/"+encodeURIComponent(id)+"/"+THUMB_QUALITIES[rank]+".jpg"}
 function hydrateThumb(im,id,startRank=0){
+  const start=thumbStart(id,startRank);
+  if(start>=THUMB_QUALITIES.length){im.remove();return im}
   const apply=rank=>{im.dataset.rank=String(rank);im.src=thumbSrc(id,rank)};
-  const step=rank=>{if(rank>=THUMB_QUALITIES.length){im.remove();return}if(rank>0){thumbRanks[id]=rank;thumbSave()}apply(rank)};
+  const step=rank=>{
+    if(rank>=THUMB_QUALITIES.length){if(navigator.onLine!==false)thumbRecord(id,4);im.remove();return}
+    apply(rank)
+  };
   im.addEventListener("load",()=>{
     const rank=Number(im.dataset.rank)||0;
     if(im.naturalWidth<THUMB_MIN_WIDTH[THUMB_QUALITIES[rank]]){step(rank+1);return}
-    if(rank>0&&thumbRanks[id]!==rank){thumbRanks[id]=rank;thumbSave()}
+    thumbRecord(id,rank)
   });
   im.addEventListener("error",()=>step((Number(im.dataset.rank)||0)+1));
-  apply(thumbRanks[id]??thumbAudit[id]??startRank);
+  apply(start);
   return im
 }
 
@@ -214,7 +242,7 @@ function renderStats(grid){
   const g=el("div","stats-grid"),panel=el("section","stats-panel");
   panel.append(el("h2","","Music Video"),el("p","sub","저장된 MV 조회수 · 실시간 수치 아님"));
   const max=Math.max(1,...stats.map(s=>s.views));
-  for(const v of stats){const a=el("a","stat-row");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";const im=el("img");im.alt="";im.width=320;im.height=180;im.loading="lazy";im.decoding="async";hydrateThumb(im,v.id,3);const d=el("div");d.append(el("h3","stat-title",v.title),el("p","stat-value",v.views.toLocaleString("ko-KR")+" views"),el("small","",v.group+" · "+String(v.observed||v.released||"").slice(0,10)));const bar=el("div","stat-bar");const fill=el("i");fill.style.width=(v.views/max*100)+"%";bar.append(fill);d.append(bar);a.append(im,d);panel.append(a)}
+  for(const v of stats){const a=el("a","stat-row");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";const im=el("img");im.alt="";im.width=320;im.height=180;im.loading="lazy";im.decoding="async";hydrateThumb(im,v.id);const d=el("div");d.append(el("h3","stat-title",v.title),el("p","stat-value",v.views.toLocaleString("ko-KR")+" views"),el("small","",v.group+" · "+String(v.observed||v.released||"").slice(0,10)));const bar=el("div","stat-bar");const fill=el("i");fill.style.width=(v.views/max*100)+"%";bar.append(fill);d.append(bar);a.append(im,d);panel.append(a)}
   if(!stats.length)panel.append(el("p","sub","해당 조회수 기록이 없습니다."));
   const award=el("section","stats-panel");const heading=el("h2","","Awards");award.append(heading,el("p","sub","수상 기록 "+awards.length.toLocaleString("ko-KR")+"건"));
   const opts=el("div","facet-selects award-facets");
@@ -273,4 +301,4 @@ function renderGrid(){
 function renderNavAndGrid(){nav();renderGrid()}
 function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
 document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",expanded:null,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
-$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});render();
+$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.addEventListener("collab:data",()=>render());render();
