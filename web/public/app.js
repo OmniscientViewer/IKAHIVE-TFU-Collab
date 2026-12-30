@@ -16,7 +16,20 @@ function saveBrand(){try{localStorage.setItem("collab.archive",state.site)}catch
 function resetFilters(){Object.assign(state,{category:"All",year:"All",channel:"All",platform:"All",format:"All",page:1,awardYear:"All",awardType:"All",awardPage:1});}
 function resetFacets(){Object.assign(state,{year:"All",channel:"All",page:1});}
 function button(text,cls,pressed,click){const b=el("button",cls,text);b.type="button";if(pressed!==null)b.setAttribute("aria-pressed",String(pressed));b.addEventListener("click",click);return b;}
-function img(name,alt,cls="",priority=false){const i=el("img",cls);i.src="assets/"+name+".webp";i.alt=alt;i.decoding="async";i.loading=priority?"eager":"lazy";if(priority)i.fetchPriority="high";return i;}
+// 대표 사진은 확보된 원본 해상도를 넘지 않는 범위에서만 변형을 제공한다.
+const HERO_ASSETS={ive:{w:1000,h:750,small:640},kiii:{w:840,h:440,small:640},"uspeer-group":{w:1000,h:1000,small:640}};
+const HERO_SIZES={"uspeer-group":"(max-width:520px) 92vw, (max-width:820px) 72vw, (max-width:1280px) 68vw, 840px"};
+function img(name,alt,cls="",priority=false){
+  const i=el("img",cls);i.alt=alt;i.decoding="async";i.loading=priority?"eager":"lazy";if(priority)i.fetchPriority="high";
+  const hero=HERO_ASSETS[name];
+  i.src="assets/"+name+".webp";
+  if(hero){
+    i.width=hero.w;i.height=hero.h;
+    i.srcset="assets/"+name+"-"+hero.small+".webp "+hero.small+"w, assets/"+name+".webp "+hero.w+"w";
+    i.sizes=HERO_SIZES[name]||"(max-width:520px) 48vw, (max-width:820px) 42vw, (max-width:1280px) 36vw, 437px";
+  }
+  return i;
+}
 const photoDialog=$("#photo-dialog");
 let activePhotoTrigger=null;
 function openPhoto(asset,name,trigger){
@@ -173,7 +186,7 @@ function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?
 function videoUrl(v){return safeUrl(v.url)||"https://www.youtube.com/"+(v.shorts?"shorts/":"watch?v=")+encodeURIComponent(v.id)}
 const THUMB_QUALITIES=["maxresdefault","sddefault","hqdefault","mqdefault"];
 const THUMB_MIN_WIDTH={maxresdefault:1200,sddefault:600,hqdefault:440,mqdefault:300};
-const THUMB_TTL_OK=7*864e5,THUMB_TTL_MISS=864e5,THUMB_MAX_ENTRIES=3000;
+const THUMB_TTL_OK=7*864e5,THUMB_TTL_MISS=864e5,THUMB_MAX_ENTRIES=6000;
 const thumbAudit=window.THUMB_AVAILABILITY||{};
 const thumbStore=(()=>{try{const raw=JSON.parse(localStorage.getItem("collab.thumb.v2")||"{}");return raw&&typeof raw==="object"?raw:{}}catch{return{}}})();
 const thumbSession=new Map();
@@ -301,4 +314,5 @@ function renderGrid(){
 function renderNavAndGrid(){nav();renderGrid()}
 function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
 document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",expanded:null,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
-$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.addEventListener("collab:data",()=>render());render();
+$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
+window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();window.scrollTo(0,y)});render();

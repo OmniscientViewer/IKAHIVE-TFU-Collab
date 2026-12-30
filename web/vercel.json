@@ -33,8 +33,12 @@
   ],
   "rewrites": [
     {
-      "source": "/sync/tfu/:path*",
-      "destination": "https://uspeer-timeforus.vercel.app/api/:path*"
+      "source": "/sync/tfu/archive-version",
+      "destination": "https://uspeer-timeforus.vercel.app/api/archive-version"
+    },
+    {
+      "source": "/sync/tfu/archive-snapshot",
+      "destination": "https://uspeer-timeforus.vercel.app/api/archive-snapshot"
     }
   ]
 }
