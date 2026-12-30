@@ -24,14 +24,21 @@ test("헤더는 검색과 아이콘형 설치 버튼을 그대로 유지한다",
   assert.ok(!/>[^<]*[가-힣A-Za-z][^<]*<\/button>/.test(install), "설치 버튼은 아이콘만 남긴다");
 });
 
-test("멤버 줄은 ALL 칩을 포함해 한 줄에 균등 배치한다", () => {
+test("멤버 줄에는 ALL 프로필이 없고 실제 멤버 수로 균등 배치한다", () => {
   const app = read("app.js");
   const css = read("style.css");
-  assert.match(app, /all\.dataset\.member="ALL"/);
-  assert.match(app, /all\.append\(el\("span","avatar all","ALL"\),el\("span","member-name","전체"\)\)/);
-  assert.match(app, /m\.style\.setProperty\("--member-cols",String\(list\.length\+1\)\)/, "ALL 포함 개수로 나눈다");
+  assert.doesNotMatch(app, /avatar all/, "ALL 프로필을 만들지 않는다");
+  assert.doesNotMatch(app, /pickAll/, "ALL 버튼 핸들러를 두지 않는다");
+  assert.match(app, /m\.style\.setProperty\("--member-cols",String\(list\.length\)\)/, "멤버 수로 나눈다");
   assert.match(css, /\.members\{display:grid;grid-template-columns:repeat\(var\(--member-cols,7\),minmax\(0,84px\)\)/);
-  assert.match(css, /#members\[data-mode="grid"\]\{display:grid;grid-template-columns:repeat\(var\(--member-cols,7\),minmax\(0,1fr\)\)/);
+  assert.match(css, /#members\[data-mode="grid"\]\{display:grid;grid-template-columns:repeat\(var\(--member-cols,6\),minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(css, /\.member \.avatar\.all\{/, "ALL 아바타 스타일도 남기지 않는다");
+});
+
+test("전체 보기는 같은 멤버 재선택으로 돌아온다", () => {
+  const app = read("app.js");
+  assert.match(app, /if\(state\.member===name\)state\.member="ALL"/);
+  assert.match(app, /function pickGroup\(group\)\{state\.group=state\.group===group\?"ALL":group;state\.member="ALL"/);
 });
 
 test("통합 보기는 가로 스크롤과 추가 멤버 표시를 유지한다", () => {
@@ -48,7 +55,8 @@ test("모바일 멤버 타이포와 터치 영역을 확보한다", () => {
   const css = read("style.css");
   assert.match(css, /#members \.member\{font-size:clamp\(12px,3\.2vw,13px\)[^}]*min-height:44px\}/);
   assert.match(css, /#members \.member \.member-name\{max-width:100%;text-align:center;white-space:nowrap/);
-  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(12\.6vw/);
+  assert.match(css, /#members\{--member-avatar:clamp\(40px,min\(13\.6vw/);
+  assert.match(css, /#members\[data-mode="scroll"\]\{--member-avatar:44px/, "스크롤 모드는 44px 고정");
 });
 
 test("멤버 순서와 선택 상태 표시는 그대로다", () => {
@@ -58,5 +66,4 @@ test("멤버 순서와 선택 상태 표시는 그대로다", () => {
   assert.match(app, /b\.dataset\.member=name;b\.dataset\.selected=String\(state\.member===name\)/);
   const css = read("style.css");
   assert.match(css, /\.member\[aria-pressed=true\] \.avatar\{outline:2px solid var\(--accent\)\}/);
-  assert.match(css, /\.member \.avatar\.all\{/);
 });

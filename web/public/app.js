@@ -91,7 +91,8 @@ function hero(){
 function members(){
   const m=$("#members"),section=$("#members-section");
   // USPEER는 항상 한 줄, IVE·KiiiKiii는 그룹을 펼치면 그 그룹만, 통합 보기에서는
-  // 전체 멤버를 가로 스크롤로 보여 준다. (ALL 칩은 모든 상태에서 첫 자리)
+  // 전체 멤버를 가로 스크롤로 보여 준다. 전체 보기는 별도 ALL 프로필 없이
+  // 같은 멤버를 다시 누르는 것으로 돌아온다(state.member==="ALL").
   const combined=state.site==="ika"&&!state.expanded;
   const group=state.site==="tfu"?"USPEER":state.expanded;
   section.hidden=false;
@@ -103,16 +104,6 @@ function members(){
     const next=document.querySelector('#members [data-member="'+name+'"]');
     if(next)next.focus({preventScroll:true});
   };
-  const pickAll=()=>{
-    if(state.member==="ALL"){focusMember("ALL");return}
-    state.member="ALL";resetFilters();render();focusMember("ALL");
-  };
-  const all=button("","member",state.member==="ALL",pickAll);
-  all.dataset.member="ALL";
-  all.setAttribute("aria-label","전체 멤버");
-  all.title="전체 멤버";
-  all.append(el("span","avatar all","ALL"),el("span","member-name","전체"));
-  m.append(all);
   const pickMember=name=>{
     if(state.member===name)state.member="ALL";
     else{state.member=name;if(group)state.group=group}
@@ -135,7 +126,7 @@ function members(){
     }
   }
   $("#selected-member").textContent=state.member==="ALL"?"전체":state.member;
-  m.style.setProperty("--member-cols",String(list.length+1));
+  m.style.setProperty("--member-cols",String(list.length));
   const syncOverflow=()=>{m.dataset.overflow=String(m.scrollWidth-m.clientWidth-m.scrollLeft>4)};
   if(!m.dataset.bound){m.dataset.bound="1";m.addEventListener("scroll",syncOverflow,{passive:true});window.addEventListener("resize",syncOverflow)}
   requestAnimationFrame(syncOverflow);
