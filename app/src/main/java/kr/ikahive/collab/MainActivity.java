@@ -1,6 +1,5 @@
 package kr.ikahive.collab;
 
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -21,8 +20,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String HOST = "ikahive-time-for-us.softbrush512.chatgpt.site";
     private static final String HOME = "https://" + HOST + "/";
     private static final String LOCAL = "https://appassets.androidplatform.net/assets/archive/index.html";
@@ -30,7 +31,6 @@ public final class MainActivity extends Activity {
     private WebView web;
     private boolean offline;
     private boolean loadingRemote;
-    private android.window.OnBackInvokedCallback backCallback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -51,11 +51,9 @@ public final class MainActivity extends Activity {
         }
         setContentView(web);
         if (Build.VERSION.SDK_INT >= 35) web.requestApplyInsets();
-        if (Build.VERSION.SDK_INT >= 33) {
-            backCallback = this::handleBack;
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
-        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { handleBack(); }
+        });
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -151,8 +149,6 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
 
-    @Override public void onBackPressed() { handleBack(); }
-
     private void handleBack() {
         if (web == null) { finish(); return; }
         web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true;}return false;})()", result -> {
@@ -170,10 +166,6 @@ public final class MainActivity extends Activity {
         if (web != null) web.onResume();
     }
     @Override protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
-            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
-            backCallback = null;
-        }
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         super.onDestroy();
     }
