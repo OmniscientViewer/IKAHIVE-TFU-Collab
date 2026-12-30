@@ -49,7 +49,7 @@ test("projectTfu는 archive_kind를 탭으로 옮기고 잘못된 행을 버린�
   assert.strictEqual(rows[1].shorts, true);
 });
 
-test("mergeRows는 신규 추가·메타데이터 갱신만 하고 분류는 덮어쓰지 않는다", () => {
+test("mergeRows는 신규 추가·메타데이터 갱신과 함께 원본 탭을 계승한다", () => {
   const base = [{ id: "A", title: "old", tab: "fan", bucket: "Performance", members: ["소이"], date: "2026-12-01" }];
   const incoming = [
     { id: "A", title: "new title", tab: "contents", bucket: "Stage", members: [], date: "2026-12-02" },
@@ -62,8 +62,8 @@ test("mergeRows는 신규 추가·메타데이터 갱신만 하고 분류는 덮
   const a = result.rows.find(row => row.id === "A");
   assert.strictEqual(a.title, "new title");
   assert.strictEqual(a.date, "2026-12-02");
-  assert.strictEqual(a.tab, "fan");
-  assert.strictEqual(a.bucket, "Performance");
+  assert.strictEqual(a.tab, "contents", "탭은 원본 분류를 따른다");
+  assert.strictEqual(a.bucket, "Performance", "버킷은 직전 상태 없이는 덮어쓰지 않는다");
   assert.deepStrictEqual(a.members, ["소이"]);
 });
 
@@ -92,6 +92,10 @@ test("deriveTab은 bucket을 콜라보 탭으로 변환한다", () => {
   assert.strictEqual(deriveTab("ika", "Unknown", false), null);
   assert.strictEqual(deriveTab("tfu", "Variety", false, { archive_kind: "youtube_live" }), "live");
   assert.strictEqual(deriveTab("tfu", "Other", true, { archive_kind: "shorts", relevance_policy: "fan-composite-evidence" }), "fan");
+  assert.strictEqual(deriveTab("tfu", "Stage", false, { archive_kind: "contents", source_class: "fan_external" }), "fan");
+  assert.strictEqual(deriveTab("tfu", "Stage", false, { archive_kind: "contents", source_class: "artist_official" }), "contents");
+  assert.strictEqual(deriveTab("tfu", "Stage", true, { archive_kind: "shorts", source_class: "media_official" }), "shorts");
+  assert.strictEqual(deriveTab("tfu", "Stage", false, { archive_kind: "youtube_live", source_class: "fan_external" }), "fan");
 });
 
 test("validateRows는 중복 ID를 제거하고 비정상 급증을 보류한다", () => {
@@ -114,19 +118,20 @@ test("applyExclusions는 명시적으로 제외된 ID만 제거한다", () => {
   assert.deepStrictEqual(applyExclusions(rows, null).rows.map(row => row.id), ["A", "B", "C"]);
 });
 
-test("분류는 직전 동기화 상태와 달라진 경우에만 반영한다", () => {
+test("분류는 원본 탭을 계승하고 세부 분류는 직전 상태와 달라진 경우에만 반영한다", () => {
   const base = [{ id: "A", title: "t", tab: "contents", bucket: "Stage", group: "IVE", members: ["안유진"], category: "Stage" }];
   const baseline = [{ id: "A", tab: "contents", bucket: "Stage", group: "IVE", members: ["안유진"], category: "Stage" }];
   const incoming = [{ id: "A", title: "t", tab: "fan", bucket: "Fancam", group: "IVE", members: ["안유진"], category: "Fancam" }];
-  // 최초 동기화(직전 상태 없음)는 기준선 유지
+  // 원본이 팬으로 분류하면 탭은 원본을 따른다(버킷·카테고리는 직전 상태 기준).
   const first = mergeRows(base, incoming, { brand: "ika" });
-  assert.strictEqual(first.reclassified, 0);
-  assert.strictEqual(first.rows[0].tab, "contents");
-  // 원본 변경 감지 시 반영
+  assert.strictEqual(first.reclassified, 1);
+  assert.strictEqual(first.rows[0].tab, "fan");
+  assert.strictEqual(first.rows[0].bucket, "Stage");
+  // 원본 변경 감지 시 세부 분류도 반영
   const prev = new Map(baseline.map(row => [row.id, row]));
-  const second = mergeRows(base, incoming, { brand: "ika", previousById: prev });
-  assert.strictEqual(second.reclassified, 1);
+  const second = mergeRows(first.rows, incoming, { brand: "ika", previousById: prev });
   assert.strictEqual(second.rows[0].bucket, "Fancam");
+  assert.strictEqual(second.rows[0].category, "Fancam");
   assert.strictEqual(second.rows[0].tab, "fan");
   // 같은 입력을 다시 적용해도 결과가 같다(멱등)
   const again = mergeRows(second.rows, incoming, { brand: "ika", previousById: new Map(incoming.map(row => [row.id, row])) });
@@ -184,6 +189,42 @@ test("성장 허용 병합도 기존 기록을 지우지 않고 신규만 더한
   assert.deepStrictEqual(data.ika.map(row => row.id).sort(), ["A", "B", "OLD"]);
   assert.strictEqual(merged.added, 2);
   assert.strictEqual(merged.updated, 0);
+});
+
+test("deriveTab은 원본 팬 레인을 공식 탭보다 먼저 적용한다", () => {
+  assert.strictEqual(deriveTab("ika", "Stage", false, { source_kind: "fan" }), "fan");
+  assert.strictEqual(deriveTab("ika", "Variety", false, { source_kind: "fan" }), "fan");
+  assert.strictEqual(deriveTab("ika", "Original Contents", true, { source_kind: "fan" }), "fan");
+  assert.strictEqual(deriveTab("ika", "Stage", false, { source_kind: "external" }), "contents");
+  assert.strictEqual(deriveTab("ika", "Stage", false, { source_kind: "official" }), "contents");
+});
+
+test("projectIka는 팬 행을 버킷과 무관하게 Fan으로 보낸다", () => {
+  const snapshot = {
+    files: {
+      contents: [
+        { video_id: "FANSTAGE01", title: "fan fancam", date: "2026-12-30", group: "IVE", members: [], bucket: "Stage", shorts: false, source_kind: "fan" },
+        { video_id: "FANSHORT01", title: "fan short", date: "2026-12-30", group: "IVE", members: [], bucket: "Variety", shorts: true, source_kind: "fan" },
+        { video_id: "OFFSTAGE01", title: "official stage", date: "2026-12-30", group: "IVE", members: [], bucket: "Stage", shorts: false, source_kind: "official" }
+      ]
+    }
+  };
+  const rows = projectIka(snapshot);
+  assert.deepStrictEqual(rows.map(row => row.tab), ["fan", "fan", "contents"]);
+});
+
+test("팬 일괄 교정은 20% 가드를 넘어도 적용하고 다른 탭 대량 변경은 보류한다", () => {
+  const base = Array.from({ length: 100 }, (_, i) => ({ id: "F" + i, tab: "contents", bucket: "Stage" }));
+  const fanIncoming = base.map(row => ({ id: row.id, tab: "fan", bucket: "Stage", source_kind: "fan" }));
+  const fanResult = mergeRows(base, fanIncoming, { brand: "ika" });
+  assert.strictEqual(fanResult.classifySkipped, false);
+  assert.strictEqual(fanResult.rows.every(row => row.tab === "fan"), true);
+
+  const otherBase = Array.from({ length: 100 }, (_, i) => ({ id: "O" + i, tab: "contents", bucket: "Stage" }));
+  const otherIncoming = otherBase.map(row => ({ id: row.id, tab: "shorts", bucket: "Stage", source_kind: "official" }));
+  const otherResult = mergeRows(otherBase, otherIncoming, { brand: "ika" });
+  assert.strictEqual(otherResult.classifySkipped, true);
+  assert.strictEqual(otherResult.rows.every(row => row.tab === "contents"), true);
 });
 
 test("장시간 열린 탭도 60초 목표 안에서 버전을 확인한다", () => {

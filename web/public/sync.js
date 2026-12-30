@@ -44,14 +44,27 @@ const BUCKET_TABS = {
   notice: new Set(["Notice"])
 };
 const KNOWN_BUCKETS = new Set([...BUCKET_TABS.live, ...BUCKET_TABS.fan, ...BUCKET_TABS.contents, ...BUCKET_TABS.notice]);
+const SOURCE_TABS = new Set(["contents", "shorts", "live", "fan", "notice"]);
 const GROUPS = { ika: new Set(["IVE", "KiiiKiii"]), tfu: new Set(["USPEER"]) };
 
 function deriveTab(brand, bucket, shorts, source) {
   if (brand === "tfu" && source) {
+    // The TIME FOR US snapshot ships the channel registry's class, so the
+    // collab inherits the source's own official/fan decision.
+    if (source.source_class) {
+      if (source.source_class === "fan_external") return "fan";
+      if (source.archive_kind === "youtube_live") return "live";
+      if (source.archive_kind === "shorts") return "shorts";
+      if (source.archive_kind === "contents") return "contents";
+    }
     if (source.archive_kind === "youtube_live") return "live";
     if (source.relevance_policy === "fan-composite-evidence") return "fan";
   }
   if (bucket === "Notice") return "notice";
+  // The source's own fan lane decides the shelf: a fan fancam keeps the bucket
+  // it was shot in (Stage, Variety, ...), so the bucket alone would file it
+  // under Contents. Fan rows never enter an official tab, shorts included.
+  if (source && source.source_kind === "fan") return "fan";
   if (BUCKET_TABS.live.has(bucket)) return "live";
   if (shorts) return "shorts";
   if (BUCKET_TABS.fan.has(bucket)) return "fan";
@@ -116,7 +129,7 @@ function projectIka(snapshot) {
         date: item.date || "",
         group: item.group || "IVE",
         members: syncMembers(item),
-        tab: deriveTab("ika", item.bucket, item.shorts) || (file === "contents" ? "contents" : "live"),
+        tab: deriveTab("ika", item.bucket, item.shorts, item) || (file === "contents" ? "contents" : "live"),
         bucket: item.bucket || "",
         channel: item.channel || "",
         duration: item.duration || 0,
@@ -235,8 +248,28 @@ function mergeRows(base, incoming, options = {}) {
     if (touched) updated++;
   }
 
+  // Classification belongs to the source archive: each row keeps the tab its
+  // own source metadata derives, so a fan fancam cannot stay on the Contents
+  // shelf after the projection moves it. A one-time fan correction arrives in
+  // bulk, so fan rows bypass the 20% guard; other tab moves keep it.
+  const tabPatches = [];
+  for (const next of incoming) {
+    const row = byId.get(next.id);
+    if (!row || !SOURCE_TABS.has(next.tab) || next.tab === row.tab) continue;
+    tabPatches.push([row, next.tab, next]);
+  }
   let reclassified = 0;
   let classifySkipped = false;
+  if (tabPatches.length) {
+    const fanCorrection = tabPatches.every(([, tab, next]) => tab === "fan" && next.source_kind === "fan");
+    if (fanCorrection || tabPatches.length <= Math.max(20, incoming.length * SYNC_MAX_RECLASS)) {
+      for (const [row, tab] of tabPatches) row.tab = tab;
+      reclassified += tabPatches.length;
+    } else {
+      classifySkipped = true;
+    }
+  }
+
   if (classify && previousById) {
     // 직전 동기화 상태와 달라진 분류만 반영한다(최초 동기화는 기준선 유지, 멱등).
     const pending = [];
@@ -263,7 +296,7 @@ function mergeRows(base, incoming, options = {}) {
       classifySkipped = true;
     } else {
       for (const [row, patch] of pending) Object.assign(row, patch);
-      reclassified = pending.length;
+      reclassified += pending.length;
     }
   }
 
