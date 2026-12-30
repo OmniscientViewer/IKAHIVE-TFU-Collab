@@ -96,12 +96,14 @@ function hero(){
   if(state.site==="ika"){
     for(const [name,asset] of [["IVE","ive"],["KiiiKiii","kiii"]])visual.append(groupCard(name,asset));
   }else{
-    const card=el("div","hero-group");
+    const card=el("div","hero-group logo-card");
     card.dataset.group="USPEER";
-    card.append(img("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진","",true));
-    const open=button("","hero-select",null,()=>openPhoto("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진",open));
-    open.setAttribute("aria-label","USPEER 단체 콘셉트 사진 확대");
-    open.title="USPEER 단체 콘셉트 사진 확대";
+    const logo=img("sarang-banner-720","USPEER 사랑타령 로고","hero-logo",true);
+    logo.width=720;logo.height=240;
+    card.append(logo);
+    const open=button("","hero-select",null,()=>openPhoto("sarang-banner","USPEER 사랑타령 로고",open));
+    open.setAttribute("aria-label","USPEER 사랑타령 로고 확대");
+    open.title="USPEER 사랑타령 로고 확대";
     card.append(open,groupToggle("USPEER"));
     visual.append(card);
   }
