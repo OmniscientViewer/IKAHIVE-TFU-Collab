@@ -104,15 +104,17 @@ function hero(){
     const open=button("","hero-select",null,()=>openPhoto("sarang-banner","USPEER 사랑타령 로고",open));
     open.setAttribute("aria-label","USPEER 사랑타령 로고 확대");
     open.title="USPEER 사랑타령 로고 확대";
-    card.append(open,groupToggle("USPEER"));
+    card.append(open);
     visual.append(card);
   }
   h.append(intro,visual);
 }
 function members(){
-  const m=$("#members"),section=$("#members-section"),group=state.expanded;
+  const m=$("#members"),section=$("#members-section");
+  // USPEER 멤버는 접기 없이 항상 노출한다. IVE·KiiiKiii만 그룹 선택으로 펼친다.
+  const group=state.site==="tfu"?"USPEER":state.expanded;
   section.hidden=!group;
-  $("#member-hint").hidden=state.site!=="tfu"||!group;
+  m.setAttribute("aria-label",state.site==="tfu"?"USPEER 멤버":"멤버 필터");
   m.replaceChildren();
   if(!group)return;
   const pickMember=name=>{

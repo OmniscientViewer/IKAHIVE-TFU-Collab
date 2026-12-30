@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20261230-v8";
+const CACHE = "ikahive-tfu-pwa-20261230-v9";
 const CORE = [
   "./",
   "./index.html",
@@ -7,16 +7,16 @@ const CORE = [
   "./icons/collab-192-v2.png",
   "./icons/collab-512-v2.png",
   "./icons/collab-maskable-512-v2.png",
-  "./style.css?v=pwa7",
-  "./data.js?v=pwa7",
-  "./thumb-availability.js?v=pwa7",
-  "./pagination.js?v=pwa7",
-  "./archive-filter.js?v=pwa7",
-  "./content-icon-assets.js?v=pwa7",
-  "./content-icons.js?v=pwa7",
-  "./app.js?v=pwa7",
-  "./install-app.js?v=pwa7",
-  "./sync.js?v=pwa7",
+  "./style.css?v=pwa8",
+  "./data.js?v=pwa8",
+  "./thumb-availability.js?v=pwa8",
+  "./pagination.js?v=pwa8",
+  "./archive-filter.js?v=pwa8",
+  "./content-icon-assets.js?v=pwa8",
+  "./content-icons.js?v=pwa8",
+  "./app.js?v=pwa8",
+  "./install-app.js?v=pwa8",
+  "./sync.js?v=pwa8",
   "./assets/chaena.webp",
   "./assets/daon.webp",
   "./assets/gaeul.webp",
