@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private boolean offline;
     private boolean loadingRemote;
+    private android.window.OnBackInvokedCallback backCallback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -50,6 +51,11 @@ public final class MainActivity extends Activity {
         }
         setContentView(web);
         if (Build.VERSION.SDK_INT >= 35) web.requestApplyInsets();
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -145,10 +151,12 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
 
-    @Override public void onBackPressed() {
-        if (web == null) { super.onBackPressed(); return; }
+    @Override public void onBackPressed() { handleBack(); }
+
+    private void handleBack() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true;}return false;})()", result -> {
-            if ("true".equals(result)) return;
+            if ("true".equals(result) || web == null || isFinishing()) return;
             if (offline) { finish(); return; }
             if (web.canGoBack()) web.goBack(); else finish();
         });
@@ -162,6 +170,10 @@ public final class MainActivity extends Activity {
         if (web != null) web.onResume();
     }
     @Override protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            backCallback = null;
+        }
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         super.onDestroy();
     }
