@@ -1,0 +1,201 @@
+"use strict";
+const data=window.ARCHIVE_PREVIEW;
+const {pageWindow,pageItems}=window.ArchivePagination;
+const archive=window.ArchiveFilter;
+const contentIcons=window.ArchiveContentIcons;
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+const memberData={IVE:[["안유진","yujin","유진"],["가을","gaeul"],["레이","rei"],["장원영","wonyoung","원영"],["리즈","liz"],["이서","leeseo"]],KiiiKiii:[["이솔","leesol"],["지유","jiyu"],["수이","sui"],["하음","haum"],["키야","kiya"]],USPEER:[["소이","soee"],["시안","sian"],["서유","seoyu"],["다온","daon"],["채나","chaena"],["로아","roa"]]};
+const tabs=[["contents","Contents","#7db7f0"],["shorts","Shorts","#e994af"],["live","Live","#f1a18d"],["fan","Fan Contents","#b4a2ec"],["awards","Chart & Awards","#e9c678"]];
+const icons={contents:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',shorts:'<rect x="7" y="3" width="10" height="18" rx="2.3"/><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor" stroke="none"/>',live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.1 7.1a6.9 6.9 0 0 0 0 9.8m9.8-9.8a6.9 6.9 0 0 1 0 9.8M4.4 4.4a10.6 10.6 0 0 0 0 15.2m15.2-15.2a10.6 10.6 0 0 1 0 15.2"/>',fan:'<path d="M12 20s-8-4.5-8-10a4.4 4.4 0 0 1 8-2.4 4.4 4.4 0 0 1 8 2.4c0 5.5-8 10-8 10z"/>',awards:'<path d="M8 4.5h8v4a4 4 0 0 1-8 0zm0 2H4.5v1a3.5 3.5 0 0 0 3.5 3.5m8-4.5h3.5v1a3.5 3.5 0 0 1-3.5 3.5M12 12.5v5m-4 2h8m-6-2h4"/>'};
+const state={site:"ika",group:"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
+// Remember only the selected archive on this device. Content remains a public snapshot.
+try{const saved=localStorage.getItem("collab.archive");if(saved==="tfu"){state.site="tfu";state.group="USPEER"}}catch{}
+function saveBrand(){try{localStorage.setItem("collab.archive",state.site)}catch{}}
+
+function resetFilters(){Object.assign(state,{category:"All",year:"All",channel:"All",platform:"All",format:"All",page:1,awardYear:"All",awardType:"All",awardPage:1});}
+function resetFacets(){Object.assign(state,{year:"All",channel:"All",page:1});}
+const allNames=()=>state.site==="tfu"?["USPEER"]:state.group==="ALL"?["IVE","KiiiKiii"]:[state.group];
+const siteLink=()=>state.site==="tfu"?"https://uspeer-timeforus.vercel.app/":"https://www.ikahive.kr/";
+function button(text,cls,pressed,click){const b=el("button",cls,text);b.type="button";if(pressed!==null)b.setAttribute("aria-pressed",String(pressed));b.addEventListener("click",click);return b;}
+function img(name,alt,cls=""){const i=el("img",cls);i.src="assets/"+name+".webp";i.alt=alt;i.decoding="async";return i;}
+const photoDialog=$("#photo-dialog");
+let activePhotoTrigger=null;
+function openPhoto(asset,name,trigger){
+  if(state.site!=="tfu")return;
+  activePhotoTrigger=trigger;
+  $("#photo-caption").textContent=name;
+  const full=$("#photo-full");full.alt=name;full.src="assets/"+asset+".webp";
+  photoDialog.showModal();
+  document.body.classList.add("photo-open");
+}
+function photoButton(asset,name,cls){
+  const b=button("",cls+" photo-trigger",null,()=>openPhoto(asset,name,b));
+  b.setAttribute("aria-label",name+" 확대");
+  b.title=name+" 확대";
+  b.append(img(asset,name));
+  return b;
+}
+$("#photo-close").addEventListener("click",()=>photoDialog.close());
+photoDialog.addEventListener("click",e=>{if(e.target===photoDialog)photoDialog.close()});
+photoDialog.addEventListener("close",()=>{
+  document.body.classList.remove("photo-open");
+  if(activePhotoTrigger?.isConnected)activePhotoTrigger.focus({preventScroll:true});
+  activePhotoTrigger=null;
+});
+function pickGroup(group){state.group=group;state.member="ALL";resetFilters();render();}
+function hero(){const h=$("#hero");h.replaceChildren();h.classList.toggle("tfu-hero",state.site==="tfu");const intro=el("div","hero-intro");intro.append(el("h2","hero-title",state.site==="ika"?"IVE · KiiiKiii":"USPEER"),el("p","hero-sub",state.site==="ika"?"아이브와 키키의 영상 아카이브":"유스피어의 영상 아카이브"));const group=el("div","group-select");if(state.site==="ika"){for(const name of ["ALL","IVE","KiiiKiii"])group.append(button(name,"",state.group===name,()=>pickGroup(name)));intro.append(group)}const visual=el("div","hero-visual");const addGroup=(name,asset)=>{let b=button("","hero-group"+(state.group===name?" selected":""),state.group===name,()=>pickGroup(name));b.append(img(asset,name+" 단체 사진"),el("span","group-name",name));visual.append(b)};if(state.site==="ika"){addGroup("IVE","ive");addGroup("KiiiKiii","kiii")}else{visual.append(photoButton("sarang-banner","사랑타령 배너","hero-logo-panel"),photoButton("uspeer-group","USPEER 사랑타령 단체 콘셉트 사진","hero-group"))}h.append(intro,visual)}
+function members(){
+  const m=$("#members");m.replaceChildren();
+  $("#member-hint").hidden=state.site!=="tfu";
+  const pickMember=name=>{state.member=name;resetFilters();renderMembersAndGrid()};
+  const all=button("","member",state.member==="ALL",()=>pickMember("ALL"));
+  const avatar=el("span","avatar all");
+  if(state.site==="tfu"){avatar.classList.add("logo");avatar.append(img("uspeer-logo","USPEER"))}else avatar.textContent="ALL";
+  all.append(avatar,el("span","", "ALL"));m.append(all);
+  for(const group of allNames())for(const [name,asset,short] of memberData[group]){
+    if(state.site==="tfu"){
+      const card=el("div","member member-photo");card.dataset.selected=String(state.member===name);
+      const photo=photoButton(asset,name+" 프로필 사진","avatar");
+      const filter=button(short||name,"member-filter",state.member===name,()=>pickMember(name));
+      filter.setAttribute("aria-label",name+" 콘텐츠 필터");
+      filter.title=name+" 콘텐츠 필터";
+      card.append(photo,filter);m.append(card);
+    }else{
+      const b=button("","member",state.member===name,()=>pickMember(name));
+      b.setAttribute("aria-label",name);
+      const av=el("span","avatar");av.append(img(asset,name));b.append(av,el("span","",short||name));m.append(b);
+    }
+  }
+  $("#selected-member").textContent=state.member==="ALL"?"전체":state.member;
+}
+function nav(){const n=$("#primary-nav");n.replaceChildren();n.setAttribute("role","tablist");for(const [id,label,color] of tabs){const b=button("","tab",null,()=>{state.tab=id;resetFilters();renderNavAndGrid()});b.setAttribute("role","tab");b.setAttribute("aria-selected",String(state.tab===id));b.style.setProperty("--tab-color",color);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[id]+'</svg>';b.append(el("span","tab-label",label));n.append(b)}}
+function baseRows(){return archive.scope(data[state.site],state)}
+function markedChip(tab,label,text,pressed,click){
+  const mark=contentIcons.forFilter(tab,label);
+  const b=button("","chip icon-chip",pressed,click);
+  const glyph=el("span","chip-glyph");glyph.innerHTML=mark.svg;glyph.setAttribute("aria-hidden","true");
+  if(mark.tone)b.style.setProperty("--category-tone",mark.tone);
+  b.append(glyph,el("span","chip-label",text));return b;
+}
+function contentBadge(mark){
+  const b=el("span","content-mark "+(mark.style==="fan"?"is-fan-mark":"is-thumb-mark"));
+  b.style.setProperty("--mark-color",mark.tone);b.setAttribute("role","img");
+  b.setAttribute("aria-label",mark.label);b.title=mark.label;b.innerHTML=mark.svg;return b;
+}
+function filterSelect(parent,label,value,values,change){
+  const sel=el("select","facet-select");sel.setAttribute("aria-label",label);
+  for(const entry of values){const [key,name]=Array.isArray(entry)?entry:[entry,entry];const opt=el("option","",name);opt.value=key;sel.append(opt)}
+  sel.value=value;sel.addEventListener("change",e=>change(e.target.value));parent.append(sel);
+}
+function filters(rows){
+  const f=$("#filters"),facets=$("#facets");f.replaceChildren();facets.replaceChildren();
+  if(state.tab==="awards")return;
+  if(state.tab==="live"){
+    const platforms=["All",...["YouTube","Berriz"].filter(p=>rows.some(v=>v.platform===p))];
+    if(!platforms.includes(state.platform))state.platform="All";
+    for(const p of platforms)f.append(markedChip("live",p,p==="All"?"All":p+" Live",state.platform===p,()=>{state.platform=p;state.category="All";resetFacets();renderGrid()}));
+  }
+  const values=archive.categories(rows,state);
+  if(state.category!=="All"&&!values.includes(state.category)){state.category="All";resetFacets()}
+  if(state.tab==="live"&&values.length){const line=el("div","sub-filters");for(const c of values)line.append(markedChip(state.tab,c,c,state.category===c,()=>{state.category=c;resetFacets();renderGrid()}));facets.append(line)}
+  else for(const c of values)f.append(markedChip(state.tab,c,c,state.category===c,()=>{state.category=c;resetFacets();renderGrid()}));
+  const selects=el("div","facet-selects");
+  if(state.tab==="fan"&&state.site==="tfu")filterSelect(selects,"영상 형식",state.format,[["All","전체 형식"],["Videos","Videos"],["Shorts","Shorts"]],v=>{state.format=v;resetFacets();renderGrid()});
+  const relevant=archive.selectCategory(rows,state);
+  const years=[...new Set(relevant.map(v=>v.date.slice(0,4)))].sort().reverse();
+  const channels=[...new Set(relevant.map(v=>v.channel))].sort((a,b)=>a.localeCompare(b,"ko"));
+  if(state.year!=="All"&&!years.includes(state.year))state.year="All";
+  if(state.channel!=="All"&&!channels.includes(state.channel))state.channel="All";
+  if(years.length)filterSelect(selects,"연도",state.year,[["All","전체 연도"],...years],v=>{state.year=v;state.page=1;renderGrid()});
+  if(channels.length)filterSelect(selects,"채널",state.channel,[["All","전체 채널"],...channels],v=>{state.channel=v;state.page=1;renderGrid()});
+  if(selects.childNodes.length)facets.append(selects);
+}
+function duration(s){if(!Number.isFinite(s)||s<=0)return "";let h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=Math.floor(s%60);return h?h+":"+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"):m+":"+String(ss).padStart(2,"0")}
+function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
+function videoUrl(v){return safeUrl(v.url)||"https://www.youtube.com/"+(v.shorts?"shorts/":"watch?v=")+encodeURIComponent(v.id)}
+function card(v){
+  const notice=v.tab==="notice";const marks=contentIcons.forVideo(v,state.site);
+  const a=el("a","video-card");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label",marks.map(m=>m.label).join(" · ")+" — "+v.title+(notice?" — 공지 원문 열기":" — YouTube에서 열기"));
+  const thumb=el("div","thumb");const f=el("div","thumb-fallback");f.append(el("span","",notice?"공지 원문":"썸네일 연결 대기"));thumb.append(f);
+  const im=el("img","image");im.src=safeUrl(v.thumbnail)||"https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg";im.alt="";im.loading="lazy";im.decoding="async";im.addEventListener("error",()=>{if(!notice&&!im.dataset.fallback){im.dataset.fallback="1";im.src="https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg"}else im.remove()});thumb.append(im);
+  const badges=el("div","content-marks");for(const mark of marks)badges.append(contentBadge(mark));thumb.append(badges);
+  if(duration(v.duration))thumb.append(el("span","duration",duration(v.duration)));
+  thumb.append(el("span","play-pill",notice?"공지 원문 보기":"▶ YouTube에서 보기"));
+  const info=el("div","card-info");const title=el("h2","card-title",v.title);title.title=v.title;const meta=el("div","card-meta");
+  meta.append(el("span","brand-mark"+(v.group==="KiiiKiii"?" kiii":"")),el("span","channel",v.channel),el("span","sep","·"),el("span","date",v.date.replaceAll("-",".")));
+  info.append(title,meta);
+  if(v.tab==="fan"||v.tab==="live")info.append(el("p","card-bucket",v.tab==="live"?v.platform+" Live · "+v.bucket:v.bucket+(v.shorts?" · Shorts":"")));
+  a.append(thumb,info);return a
+}
+function renderStats(grid){
+  grid.className="video-grid";
+  const stats=data.stats[state.site].filter(v=>archive.groupMatch(v.group,state.group)&&archive.matches(v,state.search));
+  const allAwards=data.awards[state.site].filter(v=>archive.groupMatch(v.group,state.group)&&(state.member==="ALL"||String(v.member||"").split(",").map(x=>x.trim()).includes(state.member))&&archive.matches(v,state.search));
+  const years=[...new Set(allAwards.map(v=>v.date.slice(0,4)))].sort().reverse();
+  if(state.awardYear!=="All"&&!years.includes(state.awardYear))state.awardYear="All";
+  const awards=allAwards.filter(v=>(state.awardYear==="All"||v.date.startsWith(state.awardYear))&&(state.awardType==="All"||v.type===state.awardType)).sort((a,b)=>b.date.localeCompare(a.date));
+  $("#result-count").textContent=stats.length+"개 MV · "+awards.length+"개 수상";
+  const g=el("div","stats-grid"),panel=el("section","stats-panel");
+  panel.append(el("h2","","Music Video"),el("p","sub","저장된 MV 조회수 · 실시간 수치 아님"));
+  const max=Math.max(1,...stats.map(s=>s.views));
+  for(const v of stats){const a=el("a","stat-row");a.href=videoUrl(v);a.target="_blank";a.rel="noopener noreferrer";const im=el("img");im.src="https://i.ytimg.com/vi/"+encodeURIComponent(v.id)+"/hqdefault.jpg";im.alt="";im.loading="lazy";im.addEventListener("error",()=>im.remove());const d=el("div");d.append(el("h3","stat-title",v.title),el("p","stat-value",v.views.toLocaleString("ko-KR")+" views"),el("small","",v.group+" · "+String(v.observed||v.released||"").slice(0,10)));const bar=el("div","stat-bar");const fill=el("i");fill.style.width=(v.views/max*100)+"%";bar.append(fill);d.append(bar);a.append(im,d);panel.append(a)}
+  if(!stats.length)panel.append(el("p","sub","해당 조회수 기록이 없습니다."));
+  const award=el("section","stats-panel");const heading=el("h2","","Awards");award.append(heading,el("p","sub","수상 기록 "+awards.length.toLocaleString("ko-KR")+"건"));
+  const opts=el("div","facet-selects award-facets");
+  filterSelect(opts,"수상 연도",state.awardYear,[["All","전체 연도"],...years],v=>{state.awardYear=v;state.awardPage=1;renderGrid()});
+  filterSelect(opts,"수상 유형",state.awardType,[["All","전체 수상"],["ceremony","시상식"],["music-show","음악방송"]],v=>{state.awardType=v;state.awardPage=1;renderGrid()});award.append(opts);
+  const range=pageWindow(awards.length,state.awardPage,12);state.awardPage=range.page;
+  for(const v of awards.slice(range.start,range.end)){const r=el("div","award-row");const tag=el("span","award-type",v.type==="ceremony"?"시상식":"음악방송");const detail=el("div","award-detail");detail.append(el("h3","stat-title",v.title),el("p","award-meta",[v.ceremony,v.group,v.member,v.date].filter(Boolean).join(" · ")));const extra=[v.grade,v.wins?String(v.wins)+"승":null,v.work].filter(Boolean).join(" · ");if(extra)detail.append(el("p","award-meta",extra));const src=safeUrl(v.url)||safeUrl(v.source);if(src){const a=el("a","award-link","기록 보기 ↗");a.href=src;a.target="_blank";a.rel="noopener noreferrer";detail.append(a)}r.append(tag,detail);award.append(r)}
+  if(!awards.length)award.append(el("p","sub","해당 수상 기록이 없습니다."));
+  if(range.pages>1){const pager=el("nav","award-pager");pager.setAttribute("aria-label","수상 페이지");pager.append(pagerButtons(range,p=>{state.awardPage=p;renderGrid();$("#content-grid .stats-panel:last-child h2")?.scrollIntoView({block:"start"})}));award.append(pager)}
+  g.append(panel,award);grid.append(g);$("#pagination").hidden=true
+}
+function goToPage(page){
+  state.page=page;
+  renderGrid();
+  const title=$("#section-title");
+  title.focus({preventScroll:true});
+  title.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function pagerButtons(range,go){
+  const strip=el("div","page-buttons");
+  function make(text,label,page,disabled=false,current=false){
+    const b=button(text,"page-button"+(current?" is-current":""),null,()=>go(page));
+    b.setAttribute("aria-label",label);b.disabled=disabled;
+    if(current)b.setAttribute("aria-current","page");
+    return b;
+  }
+  strip.append(make("‹","이전 페이지",range.page-1,range.page===1));
+  for(const item of pageItems(range.page,range.pages)){
+    if(typeof item==="number")strip.append(make(String(item),item+"페이지",item,false,item===range.page));
+    else{const dots=el("span","page-ellipsis","…");dots.setAttribute("aria-hidden","true");strip.append(dots)}
+  }
+  strip.append(make("›","다음 페이지",range.page+1,range.page===range.pages));
+  return strip;
+}
+function renderPager(count,range){
+  const pager=$("#pagination");pager.replaceChildren();pager.hidden=count===0;if(!count)return;
+  const summary=el("span","page-summary",range.page+" / "+range.pages+" 페이지 · "+count.toLocaleString("ko-KR")+"개");summary.setAttribute("aria-live","polite");
+  pager.append(pagerButtons(range,goToPage),summary);
+  if(range.pages>7){const form=el("form","page-jump");const input=el("input");input.type="number";input.min="1";input.max=String(range.pages);input.required=true;input.placeholder="페이지";input.setAttribute("aria-label","이동할 페이지");const b=el("button","chip","이동");b.type="submit";form.addEventListener("submit",e=>{e.preventDefault();goToPage(Number(input.value))});form.append(input,b);pager.append(form)}
+}
+function renderGrid(){
+  const grid=$("#content-grid");grid.replaceChildren();
+  grid.className="video-grid"+(state.tab==="shorts"?" shorts-grid":"");
+  $("#section-title").textContent=tabs.find(t=>t[0]===state.tab)[1];
+  $("#sort").disabled=state.tab==="awards";
+  const rows=baseRows();filters(rows);
+  if(state.tab==="awards"){renderStats(grid);return}
+  const list=archive.filter(data[state.site],state);
+  $("#result-count").textContent=list.length.toLocaleString("ko-KR")+"개";
+  const range=pageWindow(list.length,state.page,archive.pageSizeFor(state.tab));state.page=range.page;
+  if(!list.length){
+    const box=el("div","empty");box.append(el("strong","","선택한 조건에 맞는 콘텐츠가 없습니다."),el("p","","다른 멤버나 분류를 선택하거나 검색어를 지워 보세요."));grid.append(box);
+  }else list.slice(range.start,range.end).forEach(v=>grid.append(card(v)));
+  renderPager(list.length,range);
+}
+function renderMembersAndGrid(){members();renderGrid()}function renderNavAndGrid(){nav();renderGrid()}
+function render(){document.body.dataset.site=state.site;const brand=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#brand-name").textContent=brand;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=brand;$("#source-site").href=siteLink();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
+document.querySelectorAll(".site-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
+$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});render();
