@@ -27,4 +27,10 @@ node --test tests/*.test.cjs
 gradle :app:assembleDebug :app:lintDebug
 ```
 
-현재 작업 환경에는 Android SDK/Gradle이 없어 APK를 실제 빌드하지 못했다. 웹/데이터 회귀 테스트만 수행했다.
+## 최초 QA 빌드 결과 (2026-12-30 KST)
+
+- [Android QA APK 빌드 성공](https://github.com/OmniscientViewer/IKAHIVE-TFU-Collab/actions/runs/52723620064)
+- [QA APK 아티팩트 ZIP](https://github.com/OmniscientViewer/IKAHIVE-TFU-Collab/actions/runs/52723620064/artifacts/18229192539) (보존 기한 2027-01-13, UTC)
+- 회귀 테스트 14개, Android lint, APK v2 서명, QA 패키지 검증 성공.
+- APK SHA-256: `dab213f177453031af5aa3f311641138740ac03bf3447251899bcab4ca91f47c`
+- 실기기 설치·재생·사진 확대·오프라인 전환 검증 및 정식 서명·배포는 아직 진행하지 않았다. 자동 피드 연동도 미완료.
