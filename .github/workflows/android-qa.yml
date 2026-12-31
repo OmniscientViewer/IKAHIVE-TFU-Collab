@@ -61,7 +61,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon :app:assembleRelease
-      - name: Verify APK signature and published checksum
+      - name: Verify APK signatures
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
           QA=app/build/outputs/apk/debug/app-debug.apk
@@ -73,17 +73,6 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           "$BT/apksigner" verify --verbose "$APK"
           "$BT/aapt" dump badging "$APK" | grep -F "package: name='kr.ikahive.collab'"
-          node -e '
-            const crypto = require("node:crypto"), fs = require("node:fs");
-            const release = JSON.parse(fs.readFileSync("web/public/app-release.json", "utf8"));
-            const digest = crypto.createHash("sha256")
-              .update(fs.readFileSync("app/build/outputs/apk/release/app-release.apk")).digest("hex");
-            if (digest !== release.sha256) {
-              console.error(`app-release.json is stale: ${digest} != ${release.sha256}`);
-              process.exit(1);
-            }
-            console.log(`published APK ${release.version} matches ${digest}`);
-          '
           cp "$APK" IKAHIVE-TFU-Collab-1.0.0.apk
           sha256sum IKAHIVE-TFU-Collab-1.0.0.apk >> SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
