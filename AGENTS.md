@@ -39,6 +39,9 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - 오프라인 스냅샷은 `.github/workflows/sync-sources.yml`이 30분마다 두 원본의 공개 스냅샷을 받아 `tools/build-archive-data.cjs`로 `data.js`를 재빌드하고, 실제 변경이 있을 때만 커밋한다. `data.js` 내용이 바뀌면 빌드 도구가 `index.html`·`sw.js`의 `data.js?v=` 토큰을 내용 해시로 바꾸고 PWA 캐시 번호를 올려 이전 사본이 남지 않게 한다.
 - `app/src/main/assets/archive/data.js`는 APK에 동봉되는 별도 스냅샷이다. 웹 스냅샷 재빌드는 이 파일을 건드리지 않는다.
 - APK를 다시 낼 때는 `node tools/stamp-assets.cjs` → `node tools/sync-app-assets.cjs` → `:app:assembleRelease` → `web/public/downloads/`의 APK·`.apk.sha256`·`web/public/app-release.json`(size·sha256) 순서로 맞춘다. 배포 페이지는 `app-release.json`을 읽어 링크·용량·해시를 그리므로 HTML은 고치지 않는다.
+- 앱 진입점은 `web/public/pager.html`이다. 같은 `index.html`을 `?app=1&embed=1&site=ika|tfu`로 두 iframe에 각각 띄우므로 검색·필터·메뉴·스크롤이 문서 단위로 분리된다. 브라우저 방문자는 지금처럼 `index.html`에서 헤더로 두 사이트를 오가며, 셸은 앱에서만 열린다.
+- 페이지 전환 제스처는 셸이 iframe 문서(same-origin)에 직접 리스너를 달아 판정한다. 열린 dialog, 입력 요소, 가로 스크롤 컨테이너 위에서 시작한 손짓은 넘기지 않고, 판정 규칙은 `tests/pager.test.cjs`가 잡는다.
+- 정식 배포는 `web/public/app-release.json`(+`downloads/*.apk`), 실기기 승인 전 빌드는 `web/public/downloads/qa/app-release-qa.json`(+`downloads/qa/*.apk`)로 나눈다. `.gitignore`의 `*.apk` 예외는 `downloads/`와 `downloads/qa/` 두 경로 모두 필요하다.
 - `tests/android-app.test.cjs`는 동봉 셸이 배포본과 같은지 보되 `data.js`는 뺀다. 동봉 카탈로그는 APK를 낼 때만 갱신되므로 웹 스냅샷보다 뒤처지는 게 정상이다.
 - 원본의 상시 수집은 두 갈래다: IKAHIVE는 `scripts/fan_feed_sweep.py`(크루 피드 전체를 매 틱 무료로 읽어 검증 큐에 넣음) + 팬 정책 드레인, TIME FOR US는 `collect()` 안의 `rss_sweep`(등록 채널 전체 피드) + 큐 해소 배치. 둘 다 새 채널·새 업로드를 회전을 기다리지 않고 잡는다.
 - GitHub 무료 러너의 cron은 5분 예약을 지키지 못한다. 실측 유효 주기는 IKAHIVE 약 35분, TIME FOR US 약 41분이며, 그래서 공식 공개 반영 중앙값이 9분(IKAHIVE)·22분(TIME FOR US)으로 벌어진다. 5분 목표는 WebSub 경로로만 달성된다.
