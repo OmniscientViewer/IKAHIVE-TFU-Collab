@@ -331,3 +331,11 @@ body[data-site="tfu"] #members .member-all .avatar{background:var(--surface)}
 .download-app{margin-left:6px}
 .install-guide-cta{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#a8b7ff;color:#11131f;font-weight:700}
 html[data-app="1"] .install-app,html[data-app="1"] .download-app{display:none!important}
+
+@media(max-width:420px){
+  .header-inner{gap:4px 6px;padding:6px 10px}
+  .dev-notes,.install-app{width:30px;height:30px;border-radius:8px}
+  .install-app{margin-left:4px}
+  .brand-switch{gap:2px}
+  .brand-switch button{font-size:12.5px;padding:4px 6px;letter-spacing:-.04em}
+}
