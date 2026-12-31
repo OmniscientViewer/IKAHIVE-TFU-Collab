@@ -1,6 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
 const { projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions, syncApply, SYNC_HEARTBEAT, SYNC_THROTTLE, GROUPS } = require("../web/public/sync.js");
 
 const ikaSnapshot = {
@@ -278,4 +280,11 @@ test("버전이 그대로여도 확인 시각을 남긴다", () => {
   assert.deepEqual(captured, [{ brand: "ika", version: "v1", status: "current" }]);
   delete global.window;
   delete global.CustomEvent;
+});
+
+test("병합까지 끝난 실행도 확인 시각을 남긴다", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../web/public/sync.js"), "utf8");
+  const body = source.match(/const result = syncApply\(brand[\s\S]*?status: "synced"/)[0];
+  assert.match(body, /syncedAt: new Date\(\)\.toISOString\(\)/);
+  assert.match(body, /dispatchEvent\(new CustomEvent\("collab:sync"/);
 });

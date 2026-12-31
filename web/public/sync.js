@@ -458,11 +458,13 @@ async function syncBrand(brand, stored, seq) {
   syncNotify(brand, result);
   Object.assign(window.ARCHIVE_PREVIEW.meta[brand], {
     syncedVersion: version,
+    syncedAt: new Date().toISOString(),
     syncedFromCache: false,
     syncedDuplicates: valid.duplicates,
     syncedClassifySkipped: result.classifySkipped,
     syncedGrown: !!valid.grown
   });
+  window.dispatchEvent(new CustomEvent("collab:sync", { detail: { brand, version, status: "synced" } }));
   return {
     brand, status: "synced", version, count: valid.rows.length, grown: !!valid.grown,
     added: result.added, updated: result.updated, reclassified: result.reclassified, removed: result.removed,
