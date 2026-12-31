@@ -74,9 +74,9 @@ body.photo-open{overflow:hidden}
 
 /* Standalone web app installation */
 .install-app[hidden]{display:none!important}
-.install-app{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--accent);background:var(--surface);transition:background .16s,border-color .16s,color .16s}
-.install-app svg{width:18px;height:18px}
-.install-app:hover,.install-app:focus-visible{background:var(--hover);border-color:var(--accent);color:var(--text)}
+.install-app,.dev-notes{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--accent);background:var(--surface);transition:background .16s,border-color .16s,color .16s}
+.install-app svg,.dev-notes svg{width:18px;height:18px}
+.install-app:hover,.install-app:focus-visible,.dev-notes:hover,.dev-notes:focus-visible{background:var(--hover);border-color:var(--accent);color:var(--text)}
 .install-guide{max-width:min(420px,calc(100% - 32px));width:100%;border:1px solid #42516a;border-radius:16px;background:#171d2a;color:#f0f2fa;padding:0;margin:auto}
 .install-guide::backdrop{background:#000a}
 .install-guide-content{padding:24px;display:grid;gap:16px}
@@ -93,7 +93,8 @@ body.photo-open{overflow:hidden}
   .brand-switch button{font-size:clamp(13px,3.6vw,15px);padding:5px 9px;letter-spacing:-.03em}
   .brand-sep{font-size:11px}
   .brand-subtitle{display:none}
-  .install-app{order:2;width:32px;height:32px;border-radius:8px;margin-left:auto}
+  .dev-notes{order:2;width:32px;height:32px;border-radius:8px;margin-left:auto}
+  .install-app{order:2;width:32px;height:32px;border-radius:8px;margin-left:6px}
   .header-tools{order:3;flex:1 1 100%;margin-left:0;gap:0}
   .search{width:100%;height:34px;min-width:0;padding:0 10px}
   .search svg{width:17px;height:17px}
@@ -293,4 +294,36 @@ body[data-site="tfu"] #members .member-all .avatar{background:var(--surface)}
 @media(max-width:600px){
   body[data-site="tfu"] #members[data-mode="grid"]{--member-avatar:clamp(32px,calc((100vw - 72px)/7),44px);--tfu-member-gap:4px;--tfu-all-space:8px}
   body[data-site="tfu"] .member-heading{margin-bottom:8px}
+}
+
+/* 개발자 노트: 설치 버튼과 같은 상자 크기를 쓰고, 다이얼로그만 추가한다. */
+.dev-notes-dialog{max-width:min(560px,calc(100% - 32px));width:100%;max-height:min(78dvh,720px);margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);overflow:hidden}
+.dev-notes-dialog::backdrop{background:#000a}
+.dev-notes-dialog[open]{display:flex;flex-direction:column}
+.dev-notes-content{display:flex;flex-direction:column;min-height:0;max-height:inherit}
+.dev-notes-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dev-notes-badge{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--accent)}
+.dev-notes-header h2{font-size:17px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.dev-notes-close{width:32px;height:32px;flex:0 0 auto;border-radius:999px;font-size:18px;line-height:1;color:var(--muted);background:transparent}
+.dev-notes-close:hover{background:var(--hover);color:var(--text)}
+.dev-notes-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 18px;font-size:13px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}
+.dev-notes-meta{border:1px solid var(--line);border-radius:10px;background:var(--hover);padding:9px 11px;font-size:12px;color:var(--text)}
+.dev-notes-summary{margin-top:8px;font-size:12px}
+.dev-notes-section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.dev-notes-heading{font-size:13px;font-weight:700;color:var(--text)}
+.dev-notes-release{margin-top:12px}
+.dev-notes-release-title{font-size:13px;font-weight:650;color:var(--text);line-height:1.5}
+.dev-notes-list{margin:6px 0 0;padding-left:16px;display:grid;gap:4px}
+.dev-notes-list li{min-width:0}
+.dev-notes-list b{font-weight:650;color:var(--text)}
+.dev-notes-task{margin-top:12px}
+.dev-notes-task-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dev-notes-task-title{font-size:13px;font-weight:650;color:var(--text);min-width:0}
+.dev-notes-chip{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;background:var(--accent-soft);padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--accent)}
+.dev-notes-chip-planned,.dev-notes-chip-needs_user{background:transparent;color:var(--muted)}
+.dev-notes-disclaimer{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:12px;line-height:1.7;color:var(--quiet)}
+@media(max-width:600px){
+  .dev-notes-dialog{max-width:calc(100% - 20px);max-height:86dvh}
+  .dev-notes-header{padding:14px}
+  .dev-notes-body{padding:12px 14px 16px}
 }

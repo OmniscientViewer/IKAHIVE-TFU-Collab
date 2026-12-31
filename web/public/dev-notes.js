@@ -1,0 +1,210 @@
+"use strict";
+/* Developer notes: the release and deployment history of the collab viewer.
+   The data lives here; index.html only carries an empty dialog shell. */
+(() => {
+  const STATUS_LABELS = {
+    done: "완료",
+    in_progress: "진행 중",
+    verifying: "검증 중",
+    planned: "예정",
+    needs_user: "사용자 설정 필요"
+  };
+
+  const NOTES = {
+    version: "1.5.0",
+    updated: "2026-12-31",
+    summary: "IKAHIVE와 TIME FOR US의 검증된 스냅샷만 읽어 표시하며, 별도 수집기를 두지 않습니다.",
+    releases: [
+      {
+        version: "1.5.0",
+        date: "2026.12.31",
+        title: "개발자 노트와 팬 콘텐츠 분리",
+        items: [
+          { label: "개발자 노트", text: "앱 설치 버튼 왼쪽 아이콘으로 열고, 완료·진행 중·검증 중·예정 상태의 향후 과제를 함께 봅니다." },
+          { label: "팬 콘텐츠 분리", text: "PR #16으로 공식 탭에서 팬 영상을 걷어내고 팬 콘텐츠 탭에만 남겼습니다." },
+          { label: "USPEER 표시", text: "PR #15로 USPEER 전체 보기 아이콘과 멤버 선택 표시를 정리했습니다." }
+        ]
+      },
+      {
+        version: "1.4.0",
+        date: "2026.12.30",
+        title: "60초 스냅샷 동기화",
+        items: [
+          { label: "주기 확인", text: "PR #15로 열어 둔 화면도 60초마다 버전을 확인해 새 스냅샷을 반영합니다." },
+          { label: "원본 반영", text: "PR #14로 IKAHIVE와 TIME FOR US 갱신을 CI가 받아 스냅샷을 다시 빌드합니다." }
+        ]
+      },
+      {
+        version: "1.3.0",
+        date: "2026.12.30",
+        title: "그룹 선택 통합",
+        items: [
+          { label: "그룹 선택", text: "PR #12로 ALL·IVE·KiiiKiii를 한 컨트롤로 묶고 멤버를 50:50으로 나눴습니다." }
+        ]
+      },
+      {
+        version: "1.2.0",
+        date: "2026.12.30",
+        title: "통합 브랜드 헤더와 멤버 배치",
+        items: [
+          { label: "브랜드 헤더", text: "PR #10으로 두 사이트를 한 헤더에서 전환하고 모바일 멤버 배치를 다듬었습니다." },
+          { label: "누락 전수조사", text: "PR #11로 ALL 프로필을 걷어내고 콘텐츠 누락을 전수조사했습니다." }
+        ]
+      },
+      {
+        version: "1.1.0",
+        date: "2026.12.30",
+        title: "미리보기와 본편 재생",
+        items: [
+          { label: "재생", text: "PR #9로 유튜브 미리보기와 본편 재생을 이식하고 NEW 배지를 더했습니다." }
+        ]
+      },
+      {
+        version: "1.0.0",
+        date: "2026.12.30",
+        title: "통합 아카이브 공개",
+        items: [
+          { label: "통합 화면", text: "PR #1~#8로 통합 브랜드 헤더와 콘텐츠 자동 연동 첫 화면을 공개했습니다." },
+          { label: "무료 운영", text: "외부 데이터베이스 없이 정적 자산만으로 운영하도록 구성했습니다." }
+        ]
+      }
+    ],
+    roadmap: [
+      {
+        title: "원본 스냅샷 동기화",
+        status: "done",
+        items: [
+          "PR #14·#15로 60초마다 버전을 확인하고 바뀐 스냅샷만 받아 옵니다.",
+          "탭을 오래 열어 두어도 최신 버전을 다시 확인합니다."
+        ]
+      },
+      {
+        title: "공식·팬 콘텐츠 분리",
+        status: "done",
+        items: [
+          "PR #16으로 팬 영상을 공식 탭에서 걷어내고 팬 콘텐츠 탭에만 남겼습니다.",
+          "분류는 원본 사이트의 tab·bucket·group 값을 그대로 씁니다."
+        ]
+      },
+      {
+        title: "모바일 헤더와 멤버 배치",
+        status: "done",
+        items: [
+          "PR #10·#11로 상단 다섯 메뉴를 한 줄로 유지하고 360px에서도 넘치지 않습니다.",
+          "PR #15로 USPEER 멤버 표시를 원본 규칙에 맞춰 정리했습니다."
+        ]
+      },
+      {
+        title: "스냅샷 반영 지연 실측",
+        status: "verifying",
+        items: [
+          "원본 갱신에서 콜라보 반영까지 걸린 시간을 기록하고 있습니다.",
+          "측정값이 확인되면 5분 목표 달성 여부를 이 자리에 적습니다."
+        ]
+      },
+      {
+        title: "대량 복구 시 스냅샷 재빌드",
+        status: "planned",
+        items: [
+          "1.6배 성장 가드에 걸리는 큰 복구는 검증된 스냅샷을 다시 빌드합니다.",
+          "재빌드 뒤에도 마지막 정상 데이터를 보존합니다."
+        ]
+      },
+      {
+        title: "캐시 불일치 점검 자동화",
+        status: "planned",
+        items: [
+          "이전 버전 자산이 남아 있지 않은지 배포마다 확인합니다.",
+          "서비스 워커 캐시 버전과 페이지 자산 버전을 함께 검사합니다."
+        ]
+      },
+      {
+        title: "원본 수집 주기 개선 반영",
+        status: "needs_user",
+        items: [
+          "콜라보는 원본 사이트의 수집 결과만 읽으므로 반영 지연은 원본 주기를 따릅니다.",
+          "5분 크론 복원과 WebSub 릴레이 도입 여부는 원본 저장소와 함께 결정해야 합니다."
+        ]
+      }
+    ],
+    disclaimer: "IKAHIVE × TIME FOR US는 비영리 팬 아카이브입니다. 모든 영상과 미디어의 저작권은 각 기획사, 방송사, 원저작자에게 있습니다."
+  };
+
+  window.COLLAB_DEV_NOTES = NOTES;
+
+  const snapshotCounts = () => {
+    const preview = window.ARCHIVE_PREVIEW || {};
+    const count = rows => (Array.isArray(rows) ? rows.length : 0);
+    return { ika: count(preview.ika), tfu: count(preview.tfu) };
+  };
+
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const render = body => {
+    body.textContent = "";
+    const counts = snapshotCounts();
+    const meta = element("p", "dev-notes-meta");
+    meta.textContent = `현재 버전 ${NOTES.version} · ${NOTES.updated} · IKAHIVE ${counts.ika.toLocaleString("ko-KR")}편 · TIME FOR US ${counts.tfu.toLocaleString("ko-KR")}편`;
+    body.append(meta);
+    body.append(element("p", "dev-notes-summary", NOTES.summary));
+
+    const releases = element("section", "dev-notes-section");
+    releases.append(element("h3", "dev-notes-heading", "업데이트 이력"));
+    for (const release of NOTES.releases) {
+      const article = element("article", "dev-notes-release");
+      article.append(element("h4", "dev-notes-release-title", `${release.date} · ${release.version} — ${release.title}`));
+      const list = element("ul", "dev-notes-list");
+      for (const item of release.items) {
+        const row = element("li");
+        row.append(element("b", "", item.label));
+        row.append(document.createTextNode(` — ${item.text}`));
+        list.append(row);
+      }
+      article.append(list);
+      releases.append(article);
+    }
+    body.append(releases);
+
+    const roadmap = element("section", "dev-notes-section");
+    roadmap.append(element("h3", "dev-notes-heading", "향후 해결 과제"));
+    for (const task of NOTES.roadmap) {
+      const block = element("div", "dev-notes-task");
+      const head = element("p", "dev-notes-task-head");
+      head.append(element("span", "dev-notes-task-title", task.title));
+      const chip = element("span", `dev-notes-chip dev-notes-chip-${task.status}`, STATUS_LABELS[task.status] || task.status);
+      head.append(chip);
+      block.append(head);
+      const list = element("ul", "dev-notes-list");
+      for (const item of task.items) list.append(element("li", "", item));
+      block.append(list);
+      roadmap.append(block);
+    }
+    body.append(roadmap);
+
+    body.append(element("p", "dev-notes-disclaimer", NOTES.disclaimer));
+  };
+
+  const init = () => {
+    const button = document.getElementById("dev-notes-open");
+    const dialog = document.getElementById("dev-notes");
+    const body = dialog && dialog.querySelector(".dev-notes-body");
+    if (!button || !dialog || !body) return;
+    const open = () => {
+      render(body);
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    };
+    button.addEventListener("click", open);
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
