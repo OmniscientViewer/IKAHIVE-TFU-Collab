@@ -34,23 +34,17 @@ jobs:
         run: node tools/sync-app-assets.cjs
       - name: Build QA-only APK
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify the published APKs
+      - name: Verify the published APK
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          # 정식 배포(app-release.json)와 실기기 확인용 QA(downloads/qa)를 모두 게시물 그대로 검증한다.
-          python3 - <<'PY' > "$RUNNER_TEMP/apks.txt"
-          import json
-          for meta in ["web/public/app-release.json", "web/public/downloads/qa/app-release-qa.json"]:
-              data = json.load(open(meta))
-              print("web/public" + data["url"], data["sha256"], data["cert_sha256"])
-          PY
-          while read -r file sha cert; do
-            echo "checking $file"
-            test -f "$file"
-            test "$(sha256sum "$file" | cut -d' ' -f1)" = "$sha"
-            "$BT/apksigner" verify --verbose --print-certs "$file" | grep -Fi "$cert"
-          done < "$RUNNER_TEMP/apks.txt"
-          echo "published APKs match their metadata"
+          APK=$(node -p '"web/public" + require("./web/public/app-release.json").url')
+          SHA=$(node -p 'require("./web/public/app-release.json").sha256')
+          CERT=$(node -p 'require("./web/public/app-release.json").cert_sha256')
+          test -f "$APK"
+          test "$(sha256sum "$APK" | cut -d' ' -f1)" = "$SHA"
+          "$BT/aapt" dump badging "$APK" | grep -F "versionName='$(node -p 'require("./web/public/app-release.json").version')'"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -Fi "$CERT"
+          echo "published APK matches app-release.json"
       - name: Restore release key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

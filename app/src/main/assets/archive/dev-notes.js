@@ -11,10 +11,20 @@
   };
 
   const NOTES = {
-    version: "1.7.0",
+    version: "1.7.1",
     updated: "2026-12-31",
     summary: "IKAHIVE와 TIME FOR US의 검증된 스냅샷만 읽어 표시하며, 별도 수집기를 두지 않습니다.",
     releases: [
+      {
+        version: "1.7.1",
+        date: "2026.12.31",
+        title: "Android 앱 1.0.1 정식 배포",
+        items: [
+          { label: "정식 배포", text: "두 아카이브를 좌우로 넘기는 1.0.1 빌드를 /download와 상단 다운로드 아이콘의 정식 배포본으로 올렸습니다." },
+          { label: "덮어쓰기 설치", text: "패키지명 kr.ikahive.collab과 서명 키가 1.0.0과 같아 앱을 지우지 않고 업데이트로 설치됩니다." },
+          { label: "검증", text: "게시 파일의 SHA-256과 서명 인증서를 CI가 매 빌드마다 대조하고, 내려받은 파일의 해시도 운영에서 확인했습니다." }
+        ]
+      },
       {
         version: "1.7.0",
         date: "2026.12.31",

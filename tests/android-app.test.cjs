@@ -12,9 +12,7 @@ const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "web", "public");
 const read = file => fs.readFileSync(file, "utf8");
 const release = JSON.parse(read(path.join(PUBLIC, "app-release.json")));
-const qa = JSON.parse(read(path.join(PUBLIC, "downloads", "qa", "app-release-qa.json")));
 const apkPath = path.join(PUBLIC, release.url);
-const qaPath = path.join(PUBLIC, qa.url.replace(/^\//, ""));
 
 test("릴리스 정보는 실제 APK와 일치한다", () => {
   assert.ok(fs.existsSync(apkPath), `${release.url} 파일이 없습니다`);
@@ -25,24 +23,14 @@ test("릴리스 정보는 실제 APK와 일치한다", () => {
   assert.ok(sums.includes(digest) && sums.includes(path.basename(apkPath)));
 });
 
-test("QA 빌드는 현재 빌드 설정과 같고 정식 배포보다 뒤에 있다", () => {
+test("앱 버전은 빌드 설정과 릴리스 정보에서 같다", () => {
   const gradle = read(path.join(ROOT, "app", "build.gradle"));
-  assert.strictEqual(gradle.match(/versionName '([^']+)'/)[1], qa.version);
-  assert.strictEqual(Number(gradle.match(/versionCode (\d+)/)[1]), qa.version_code);
-  assert.strictEqual(gradle.match(/applicationId '([^']+)'/)[1], qa.package);
-  assert.strictEqual(release.package, qa.package, "패키지명은 그대로 유지한다");
-  assert.strictEqual(release.cert_sha256, qa.cert_sha256, "서명 키도 그대로 유지한다");
-  assert.ok(release.version_code <= qa.version_code, "정식 배포가 QA보다 앞설 수 없다");
-  assert.strictEqual(qa.official, false, "실기기 승인 전 QA는 정식 배포가 아니다");
-  assert.strictEqual(qa.approved, false);
-});
-
-test("QA APK는 게시된 파일과 해시가 같다", () => {
-  assert.ok(fs.existsSync(qaPath), `${qa.url} 파일이 없습니다`);
-  assert.strictEqual(fs.statSync(qaPath).size, qa.size_bytes);
-  const digest = crypto.createHash("sha256").update(fs.readFileSync(qaPath)).digest("hex");
-  assert.strictEqual(digest, qa.sha256);
-  assert.ok(read(`${qaPath}.sha256`).includes(digest));
+  assert.strictEqual(gradle.match(/versionName '([^']+)'/)[1], release.version);
+  assert.strictEqual(Number(gradle.match(/versionCode (\d+)/)[1]), release.version_code);
+  assert.strictEqual(gradle.match(/applicationId '([^']+)'/)[1], release.package);
+  assert.strictEqual(release.package, "kr.ikahive.collab", "패키지명은 1.0.0과 같아야 덮어쓰기 설치가 됩니다");
+  assert.strictEqual(release.cert_sha256, "1d19cfc7530cf880a2118c00dfc8915dbf402bd540330a84844e734382c66852", "서명 키도 그대로여야 합니다");
+  assert.ok(release.url.endsWith(`-${release.version}.apk`), "게시 파일 이름은 버전을 따릅니다");
 });
 
 test("앱은 두 아카이브 셸을 열고 앱 모드를 표시한다", () => {
@@ -92,10 +80,8 @@ test("APK는 설치 가능한 패키지 구조를 갖는다", () => {
   assert.ok(entries.includes("AndroidManifest.xml"));
   assert.ok(entries.some(name => /^classes\d*\.dex$/.test(name)));
   assert.ok(entries.includes("assets/archive/index.html"));
-  const qaEntries = execFileSync("python3", ["-c",
-    "import sys,zipfile;print('\\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))", qaPath], { encoding: "utf8" }).split("\n");
-  assert.ok(qaEntries.includes("assets/archive/pager.html"), "QA APK에 두 페이지 셸이 들어 있어야 합니다");
-  assert.ok(qaEntries.includes("assets/archive/pager.js"));
+  assert.ok(entries.includes("assets/archive/pager.html"), "게시 APK에 두 페이지 셸이 들어 있어야 합니다");
+  assert.ok(entries.includes("assets/archive/pager.js"));
   const resources = read(path.join(ROOT, "app", "src", "main", "res", "values", "strings.xml"));
   assert.ok(resources.includes("IKAHIVE × TIME FOR US"));
 });
