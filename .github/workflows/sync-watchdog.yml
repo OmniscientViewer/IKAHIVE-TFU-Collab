@@ -1,0 +1,48 @@
+name: Sync watchdog
+
+# Compares the committed data.js markers with the live source snapshots. When a
+# source has advanced and the scheduled sync has not caught up, it dispatches the
+# sync instead of waiting for the next 10-minute tick.
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: collab-sync-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Is the committed snapshot behind the sources?
+        id: check
+        run: |
+          set +e
+          node tools/sync-watchdog.cjs
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then echo "behind=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+
+      - name: Dispatch the sync now
+        if: steps.check.outputs.behind == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run sync-sources.yml --ref main
