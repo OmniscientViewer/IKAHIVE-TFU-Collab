@@ -53,3 +53,25 @@
 2. 원본 → 콜라보 디스패치 연결은 없다. 화면 신선도는 60초 하트비트로 1분, `data.js` 재빌드는
    최대 35분이다. 5분 보장이 필요하면 별도 승인 후 진행.
 3. IVE·KiiiKiii 영역은 이번 범위가 아니다.
+
+## 중복 Vercel 프로젝트 조사 (마감)
+
+- 팀 `om-7a60`에 프로젝트가 둘: `ikahive-timeforus`(배포 `7yvMw…`, 운영 도메인
+  `ikahive-timeforus.vercel.app`)와 `ikahive-timeforus-collab`(배포 `8Mc1n…`).
+- 두 프로젝트 모두 같은 커밋에서 빌드된다(`a976212`에서 둘 다 success). `-collab` 쪽은
+  `ikahive-timeforus-collab.vercel.app`이 404라 공개 별칭이 확인되지 않는다.
+- 삭제하지 않는다. 쓰지 않는 쪽은 대시보드에서 **Settings → Git → Disconnect**로 자동 배포만
+  끊는다. 프로젝트·환경변수·도메인은 남는다.
+- 차단 후 확인: 다음 커밋의 상태 컨텍스트에 `Vercel – ikahive-timeforus-collab`이 사라지면 적용.
+
+## 최종 검증 (2026-12-31 14:5xZ)
+
+| 항목 | 결과 |
+| --- | --- |
+| 운영 사이트 | `ikahive-timeforus.vercel.app` 200, `?site=tfu` 뷰 정상 |
+| 동기화 | `/sync/tfu/archive-version` = TFU와 동일 `8444ebbc`, 2,119건 |
+| 스냅샷 | TFU 원본과 바이트 동일(3,747,344) |
+| 분류 | group 100% USPEER, bucket 분포 TFU와 동일 |
+| 재생 | 카드 클릭 → 재생 오버레이 + iframe 생성 확인 |
+| PWA | `sw.js` 200, `manifest.webmanifest` 200, `asset-versions.json` 200 |
+| 테스트 | 97 pass / 0 fail |
