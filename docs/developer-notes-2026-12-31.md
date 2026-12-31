@@ -75,3 +75,22 @@
 | 재생 | 카드 클릭 → 재생 오버레이 + iframe 생성 확인 |
 | PWA | `sw.js` 200, `manifest.webmanifest` 200, `asset-versions.json` 200 |
 | 테스트 | 97 pass / 0 fail |
+
+## PWA 아이콘 개선 (v3)
+
+브랜드(I × T, 유스 블루 × 로즈 라벤더)는 그대로 두고 형태만 키웠다.
+
+| 지표 | v2 | v3 |
+| --- | --- | --- |
+| 192·512 마크 점유 | 77%w / 56%h | 88%w / 66%h |
+| 마커블 마크 점유 | 63%w / 46%h | 63%w / 47%h (안전원 202/205) |
+| 배경 | 단색 `#26344D` | 전면 그라데이션 `#2A3A56` → `#16202F` |
+| 여백 | 상하 22% | 상하 17% (any) |
+| 스트로크 | I 30px·T 28px·X 34px(512 기준) | I 88px·T 72px·X 44px |
+
+- 이중 테두리·내부 여백 없이 배경이 캔버스를 꽉 채운다. 알파 채널 없는 RGB다.
+- 파일은 `icons/collab-*-v3.png`로 새 이름을 써서 캐시 키가 바뀐다. `sw.js` CACHE도
+  `v48` → `v49`로 올려 설치된 PWA가 새 아이콘을 받는다.
+- 아이콘 이름은 manifest·`index.html`(favicon, apple-touch-icon)·`sw.js` CORE 세 곳만 고쳤다.
+  `tests/tfu-banner.test.cjs`가 캐시 이름 접두사를 고정하므로 날짜는 두고 카운터만 올렸다.
+- 검증: 97개 테스트 통과, 운영 배포 `2cc13d8` success, 세 PNG의 sha256이 로컬과 일치.
