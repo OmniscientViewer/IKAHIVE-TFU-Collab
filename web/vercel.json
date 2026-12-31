@@ -31,7 +31,7 @@
       ]
     },
     {
-      "source": "/downloads/*.apk",
+      "source": "/downloads/:file(.*\\.apk)",
       "headers": [
         {
           "key": "Content-Type",
