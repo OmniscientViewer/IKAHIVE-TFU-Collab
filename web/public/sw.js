@@ -1,12 +1,12 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20261230-v48";
+const CACHE = "ikahive-tfu-pwa-20261230-v49";
 const CORE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/collab-192-v2.png",
-  "./icons/collab-512-v2.png",
-  "./icons/collab-maskable-512-v2.png",
+  "./icons/collab-192-v3.png",
+  "./icons/collab-512-v3.png",
+  "./icons/collab-maskable-512-v3.png",
   "./style.css?v=pwa17",
   "./data.js?v=b06d6586f4",
   "./thumb-availability.js?v=pwa15",
