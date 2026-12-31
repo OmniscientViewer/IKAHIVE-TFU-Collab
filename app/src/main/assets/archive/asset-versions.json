@@ -1,0 +1,46 @@
+{
+  "style.css": {
+    "token": "pwa19",
+    "sha256": "668ab090e6929e4b68bfb0e087e7de77f91f0617fb3ede7a094541f190a66a62"
+  },
+  "thumb-availability.js": {
+    "token": "pwa15",
+    "sha256": "1ec9ddabfc7b6eca19bf906dc3809453978480d91771e366ecceb1a5e45e5c87"
+  },
+  "pagination.js": {
+    "token": "pwa15",
+    "sha256": "4c84a08744486bf592aafac22acfd2efe6ffd96e868c7137dbecc73e52b05565"
+  },
+  "archive-filter.js": {
+    "token": "pwa15",
+    "sha256": "4464089f3c3562e108478839a9810354527955459978033ffd4e632758bb1dd5"
+  },
+  "content-icon-assets.js": {
+    "token": "pwa15",
+    "sha256": "bea76ed637aac8f032fc11513ad0c2cc68f08672d99c64434d5f05824f7bac7e"
+  },
+  "content-icons.js": {
+    "token": "pwa15",
+    "sha256": "4f4096ca3c6f76d9a627f9a737f8734cd2fcf429903f8babf15e334db170239e"
+  },
+  "player.js": {
+    "token": "pwa15",
+    "sha256": "60b11208f24a7984334e4f43b1cc0a71484d2042b0af8d913393dde63a9ed323"
+  },
+  "app.js": {
+    "token": "pwa19",
+    "sha256": "d2e69ae567725e9c3dcd20fb27a142921b5a5c925ca135721cd5c268ea36559f"
+  },
+  "install-app.js": {
+    "token": "pwa16",
+    "sha256": "24710e703f9c2957d8b66719cf1e50f039384cdf39511a692aba448cb2344ee0"
+  },
+  "dev-notes.js": {
+    "token": "pwa18",
+    "sha256": "cd5573605f8c5e4079ab7eef51484950d5acec1819697d5604e13839cc960161"
+  },
+  "sync.js": {
+    "token": "pwa20",
+    "sha256": "920524c71cf8fa4fd717ef67830f5a24609881577cff6507367add6b5b6ac20d"
+  }
+}

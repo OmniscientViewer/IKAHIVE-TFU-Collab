@@ -23,7 +23,7 @@ test('every record has real SVG marks and accessible label, all source counts pr
     else assert.equal(marks.length,1);
     total++;
   }
-  assert.equal(total,8986);
+  assert.equal(total,21235);
 });
 test('existing IKAHIVE Shorts colors follow their original stored classification',()=>{
   const counts={};
@@ -32,7 +32,7 @@ test('existing IKAHIVE Shorts colors follow their original stored classification
     counts[mark.kind]=(counts[mark.kind]||0)+1;
     assert.equal(mark.svg,assets.thumb.shorts);
   }
-  assert.deepEqual(counts,{'shorts':371,'shorts-stage':289,'shorts-variety':19,'shorts-behind':14});
+  assert.deepEqual(counts,{'shorts':3690,'shorts-stage':289,'shorts-variety':19,'shorts-behind':14});
   assert.equal(icons.forVideo({tab:'shorts',id:'unknown'},'tfu')[0].label,'Shorts');
 });
 test('production MV, Stage, Cover and Live retain distinct colors and icons',()=>{

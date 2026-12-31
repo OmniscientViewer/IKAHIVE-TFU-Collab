@@ -1,18 +1,18 @@
-name: Android QA APK
+name: Android APK
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app/**', 'tests/**', '*.gradle', 'gradle.properties', '.github/workflows/android-qa.yml']
+    paths: ['app/**', 'tests/**', 'tools/**', 'web/public/**', '*.gradle', 'gradle.properties', '.github/workflows/android-qa.yml']
 permissions:
   contents: read
 concurrency:
-  group: collab-android-qa-${{ github.ref }}
+  group: collab-android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  qa:
+  apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,20 +30,67 @@ jobs:
       - name: Android SDK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Bundle the deployed shell into the APK
+        run: node tools/sync-app-assets.cjs
       - name: Build QA-only APK
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify APK signature and package
+      - name: Verify the published APK
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='kr.ikahive.collab.qa'"
-          cp "$APK" IKAHIVE-TFU-Collab-0.1.0-qa.apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=web/public/downloads/IKAHIVE-TFU-Collab-Android-1.0.0.apk
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          RELEASE_SHA=$(node -p 'require("./web/public/app-release.json").sha256')
+          RELEASE_CERT=$(node -p 'require("./web/public/app-release.json").cert_sha256')
+          test "$(sha256sum "$APK" | cut -d' ' -f1)" = "$RELEASE_SHA"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -Fi "$RELEASE_CERT"
+          echo "published APK matches app-release.json"
+      - name: Restore release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "release key not configured; skipping the signed build"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify APK signature and published checksum
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          QA=app/build/outputs/apk/debug/app-debug.apk
+          "$BT/apksigner" verify --verbose "$QA"
+          "$BT/aapt" dump badging "$QA" | grep -F "package: name='kr.ikahive.collab.qa'"
+          cp "$QA" IKAHIVE-TFU-Collab-0.1.0-qa.apk
           sha256sum IKAHIVE-TFU-Collab-0.1.0-qa.apk > SHA256SUMS.txt
+          if [ -z "$ANDROID_KEYSTORE_PATH" ]; then exit 0; fi
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt" dump badging "$APK" | grep -F "package: name='kr.ikahive.collab'"
+          node -e '
+            const crypto = require("node:crypto"), fs = require("node:fs");
+            const release = JSON.parse(fs.readFileSync("web/public/app-release.json", "utf8"));
+            const digest = crypto.createHash("sha256")
+              .update(fs.readFileSync("app/build/outputs/apk/release/app-release.apk")).digest("hex");
+            if (digest !== release.sha256) {
+              console.error(`app-release.json is stale: ${digest} != ${release.sha256}`);
+              process.exit(1);
+            }
+            console.log(`published APK ${release.version} matches ${digest}`);
+          '
+          cp "$APK" IKAHIVE-TFU-Collab-1.0.0.apk
+          sha256sum IKAHIVE-TFU-Collab-1.0.0.apk >> SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: IKAHIVE-TFU-Collab-0.1.0-qa
+          name: IKAHIVE-TFU-Collab-apk
           path: |
-            IKAHIVE-TFU-Collab-0.1.0-qa.apk
+            IKAHIVE-TFU-Collab-*.apk
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

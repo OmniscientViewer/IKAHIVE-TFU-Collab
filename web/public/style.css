@@ -327,3 +327,7 @@ body[data-site="tfu"] #members .member-all .avatar{background:var(--surface)}
   .dev-notes-header{padding:14px}
   .dev-notes-body{padding:12px 14px 16px}
 }
+
+.download-app{margin-left:6px}
+.install-guide-cta{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#a8b7ff;color:#11131f;font-weight:700}
+html[data-app="1"] .install-app,html[data-app="1"] .download-app{display:none!important}

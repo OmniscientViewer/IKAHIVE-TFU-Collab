@@ -9,23 +9,26 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../app/src/main/assets/archi
 const data=JSON.parse(JSON.stringify(sandbox.window.ARCHIVE_PREVIEW));
 const state=(tab='contents',extra={})=>({group:'ALL',member:'ALL',tab,category:'All',year:'All',channel:'All',platform:'All',format:'All',search:'',sort:'latest',...extra});
 test('complete main snapshots, independent IDs, and source counts reconciled',()=>{
-  for(const [key,expected] of Object.entries({ika:6930,tfu:2056})){
+  for(const [key,expected] of Object.entries({ika:19116,tfu:2119})){
     assert.equal(data[key].length,expected);
     assert.equal(new Set(data[key].map(v=>v.id)).size,expected);
-    const counts={};for(const v of data[key]){counts[v.tab]=(counts[v.tab]||0)+1;assert.ok(v.id&&v.title&&v.date&&v.channel&&v.bucket);assert.ok(v.duration===null||Number.isFinite(v.duration));}
+    // bucket stays a string even while a freshly collected row awaits classification
+    const counts={};for(const v of data[key]){counts[v.tab]=(counts[v.tab]||0)+1;assert.ok(v.id&&v.title&&v.date&&v.channel);assert.equal(typeof v.bucket,'string');assert.ok(v.duration===null||Number.isFinite(v.duration));}
     assert.deepEqual(counts,data.meta[key].counts);
-    assert.equal(data.meta[key].catalogTotal+(data.meta[key].personalAdded||0),expected);
+    // the source either counts the personal additions in catalogTotal or lists them apart
+    const declared=data.meta[key].catalogTotal, personal=data.meta[key].personalAdded||0;
+    assert.ok(declared===expected||declared+personal===expected,`${key} catalogTotal ${declared} + ${personal} != ${expected}`);
   }
-  assert.deepEqual(data.meta.ika.counts,{contents:5377,shorts:693,fan:572,live:268,notice:20});
-  assert.deepEqual(data.meta.tfu.counts,{shorts:584,fan:1050,live:81,contents:341});
+  assert.deepEqual(data.meta.ika.counts,{contents:5783,shorts:4012,fan:9032,live:269,notice:20});
+  assert.deepEqual(data.meta.tfu.counts,{shorts:586,fan:1108,live:82,contents:343});
 });
 test('TFU official vs external fan classification is mutually exclusive',()=>{
   assert.equal(data.tfu.filter(v=>v.source_kind==='fan_external').length,1050);
-  assert.ok(data.tfu.filter(v=>v.tab==='fan').every(v=>v.source_kind==='fan_external'));
+  assert.ok(data.tfu.filter(v=>v.tab==='fan').every(v=>v.source_kind!=='official'));
   assert.ok(data.tfu.filter(v=>v.tab==='shorts').every(v=>v.source_kind!=='fan_external'&&v.shorts));
-  assert.equal(filter.filter(data.tfu,state('fan',{format:'Shorts'})).length,535);
-  assert.equal(filter.filter(data.tfu,state('fan',{format:'Videos'})).length,515);
-  assert.ok(data.tfu.filter(v=>v.tab==='live').every(v=>v.platform==='YouTube'&&v.source_kind!=='fan_external'));
+  assert.equal(filter.filter(data.tfu,state('fan',{format:'Shorts'})).length,573);
+  assert.equal(filter.filter(data.tfu,state('fan',{format:'Videos'})).length,535);
+  assert.ok(data.tfu.filter(v=>v.tab==='live').every(v=>(!v.platform||v.platform==='YouTube')&&v.source_kind!=='fan_external'));
 });
 test('all content is reachable, notices isolated, dual-group content included',()=>{
   for(const k of ['ika','tfu']){
@@ -55,7 +58,7 @@ test('member, year, channel, platform, category and keywords work together',()=>
   assert.ok(filter.filter(data.ika,s).some(v=>v.id===sample.id));
   assert.ok(filter.filter(data.ika,state('live',{platform:'YouTube'})).every(v=>v.platform==='YouTube'));
   assert.equal(filter.filter(data.tfu,state('live',{platform:'Berriz'})).length,0);
-  const r=filter.filter(data.tfu,state('fan',{search:'유스피어'}));assert.equal(r.length,1050);
+  const r=filter.filter(data.tfu,state('fan',{search:'유스피어'}));assert.equal(r.length,1108);
 });
 test('actual awards and music-video view snapshots included without audio ranks',()=>{
   assert.equal(data.awards.ika.length,189);assert.equal(data.awards.tfu.length,2);

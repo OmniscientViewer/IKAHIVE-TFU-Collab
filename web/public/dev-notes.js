@@ -11,10 +11,21 @@
   };
 
   const NOTES = {
-    version: "1.5.0",
+    version: "1.6.0",
     updated: "2026-12-31",
     summary: "IKAHIVE와 TIME FOR US의 검증된 스냅샷만 읽어 표시하며, 별도 수집기를 두지 않습니다.",
     releases: [
+      {
+        version: "1.6.0",
+        date: "2026.12.31",
+        title: "Android 앱 배포",
+        items: [
+          { label: "설치 파일", text: "웹 앱과 같은 아카이브를 담은 APK를 서명해 /download에서 내려받습니다. 웹 바로가기가 아니라 실제 설치되는 앱입니다." },
+          { label: "아이콘", text: "3차 브랜드 아이콘을 적응형 런처 아이콘으로 넣어 홈 화면과 서랍에서 같은 모양으로 보입니다." },
+          { label: "오프라인 스냅샷", text: "사이트에 접속할 수 없을 때 앱에 든 스냅샷으로 열리고, 온라인이 되면 원본 동기화를 그대로 씁니다." },
+          { label: "중복 방지", text: "앱 안에서는 설치·다운로드 버튼을 숨겨 다시 설치하는 일이 없습니다." }
+        ]
+      },
       {
         version: "1.5.0",
         date: "2026.12.31",
@@ -70,6 +81,14 @@
       }
     ],
     roadmap: [
+      {
+        title: "Android 앱 설치 파일",
+        status: "done",
+        items: [
+          "서명한 APK를 저장소에 두고 사이트 다운로드 버튼과 연결했습니다.",
+          "CI가 배포된 APK의 sha256과 서명 인증서를 app-release.json과 대조합니다."
+        ]
+      },
       {
         title: "원본 스냅샷 동기화",
         status: "done",

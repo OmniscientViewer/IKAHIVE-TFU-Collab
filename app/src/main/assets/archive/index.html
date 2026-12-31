@@ -6,16 +6,19 @@
 <meta name="theme-color" content="#11131f">
 <meta name="description" content="IVE, KiiiKiii, USPEER의 영상 및 수상 기록을 모은 비영리 통합 팬 아카이브.">
 <title>IKAHIVE × TIME FOR US · 팬 아카이브</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="data.js"></script><script defer src="pagination.js"></script><script defer src="archive-filter.js"></script><script defer src="content-icon-assets.js"></script><script defer src="content-icons.js"></script><script defer src="app.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/collab-192-v3.png">
+<link rel="apple-touch-icon" href="icons/collab-192-v3.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css?v=pwa19">
+<script defer src="data.js?v=b06d6586f4"></script><script defer src="thumb-availability.js?v=pwa15"></script><script defer src="pagination.js?v=pwa15"></script><script defer src="archive-filter.js?v=pwa15"></script><script defer src="content-icon-assets.js?v=pwa15"></script><script defer src="content-icons.js?v=pwa15"></script><script defer src="metadata.js?v=b06d6586f4"></script><script defer src="player.js?v=pwa15"></script><script defer src="app.js?v=pwa19"></script><script defer src="sync.js?v=pwa20"></script><script defer src="install-app.js?v=pwa16"></script><script defer src="dev-notes.js?v=pwa18"></script>
 </head>
 <body>
-<div class="review-bar"><div class="review-inner"><span class="review-label"><span class="review-dot"></span>통합 팬 아카이브</span><div class="site-switch" role="group" aria-label="사이트 전환"><button data-site="ika" aria-pressed="true">IKAHIVE</button><button data-site="tfu" aria-pressed="false">TIME FOR US</button></div><span class="review-description">12.30 카탈로그 스냅샷</span></div></div>
-<header class="site-header"><div class="header-inner"><div class="brand"><strong id="brand-name">IKAHIVE</strong><span id="brand-subtitle">IVE · KiiiKiii</span></div><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><input id="search" type="search" aria-label="영상 검색" autocomplete="off"><button id="clear-search" aria-label="검색어 지우기" hidden>×</button></div><a class="source-link" id="source-site" href="https://www.ikahive.kr/" target="_blank" rel="noopener noreferrer" aria-label="운영 사이트 새 창에서 열기">운영 사이트</a></div></header>
+<header class="site-header"><div class="header-inner"><div class="brand-switch" role="group" aria-label="사이트 전환"><button type="button" data-site="ika" aria-pressed="true">IKAHIVE</button><span class="brand-sep" aria-hidden="true">×</span><button type="button" data-site="tfu" aria-pressed="false">TIME FOR US</button></div><span id="brand-subtitle" class="brand-subtitle">IVE · KiiiKiii</span><div class="header-tools"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><input id="search" type="search" aria-label="영상 검색" autocomplete="off"><button id="clear-search" aria-label="검색어 지우기" hidden>×</button></div></div><button id="dev-notes-open" type="button" class="dev-notes" aria-label="개발자 노트" title="개발자 노트" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.2L12 18V6L7.2 9.4z"/><path d="M16.2 9.2a4 4 0 0 1 0 5.6"/><path d="M18.8 6.9a7.4 7.4 0 0 1 0 10.2"/></svg></button><a id="download-app" class="install-app download-app" href="/download" aria-label="Android 앱 다운로드" title="Android 앱 다운로드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.6" width="10" height="18.8" rx="2.4"/><path d="M10.8 18.4h2.4"/></svg></a><button id="install-app" type="button" class="install-app" aria-label="앱 설치" title="앱 설치" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.4 10 4.6 4.5 4.6-4.5"/><path d="M5 20h14"/></svg></button></div></header>
 <main class="workspace">
-  <div class="offline-banner" role="status"><span>내장 아카이브 · 2026.12.30</span><a href="https://ikahive-time-for-us.softbrush512.chatgpt.site/">온라인 다시 연결</a></div>
   <section id="hero" class="hero" aria-label="아티스트 선택"></section>
-  <div class="members-section"><div class="member-heading"><h2>Members</h2><span id="selected-member">전체</span><span id="member-hint" class="member-hint" hidden>사진 확대 · 이름 필터</span></div><div id="members" class="members" aria-label="멤버 필터"></div></div>
+  <div class="members-section" id="members-section" hidden><div class="member-heading"><h2>Members</h2><span id="selected-member" aria-live="polite">전체</span></div><div id="members" class="members" aria-label="멤버 필터"></div></div>
   <nav id="primary-nav" class="primary-nav" aria-label="아카이브 메뉴"></nav>
   <section class="content-section" aria-labelledby="section-title">
     <div class="section-heading"><div class="section-name"><h1 id="section-title" tabindex="-1">Contents</h1><span id="result-count" class="result-count" aria-live="polite"></span></div><div class="sort-control"><label class="sr-only" for="sort">정렬</label><select id="sort"><option value="latest">최신순</option><option value="oldest">오래된순</option><option value="title">제목순</option></select></div></div>
@@ -23,12 +26,58 @@
     <div id="content-grid" class="video-grid"></div>
     <nav id="pagination" class="pagination" aria-label="아카이브 페이지 이동" hidden></nav>
   </section>
-  <footer><strong id="footer-brand">IKAHIVE</strong><div id="copyright">공식 서비스와는 무관한 비영리 팬 아카이브입니다. 콘텐츠의 저작권은 각 권리자에게 있으며 영상은 원문 링크로 제공합니다.</div><span>Last updated 2026.12.30 · 저장소 스냅샷 기준 · 실시간 자동 갱신 미연동</span></footer>
+  <footer><strong id="footer-brand">IKAHIVE</strong><div id="copyright">공식 서비스와는 무관한 비영리 팬 아카이브입니다. 콘텐츠의 저작권은 각 권리자에게 있으며 영상은 원문 링크로 제공합니다.</div><span id="footer-status">저장소 스냅샷</span></footer>
 </main>
+<dialog id="watch-dialog" class="watch-dialog" aria-labelledby="watch-title">
+  <div class="watch-shell">
+    <div class="watch-bar">
+      <span class="watch-brand" aria-hidden="true">IKA × TFU</span>
+      <button type="button" id="watch-close" class="watch-close" aria-label="재생 화면 닫기">×</button>
+    </div>
+    <div class="watch-body">
+      <div class="watch-stage">
+        <div id="watch-host" class="watch-host">
+          <span class="watch-loading" aria-hidden="true">영상 불러오는 중…</span>
+          <div id="watch-error" class="watch-error" role="alert" hidden>
+            <p id="watch-error-text"></p>
+            <div class="watch-error-actions">
+              <button type="button" id="watch-retry" class="watch-btn">다시 시도</button>
+              <a id="watch-error-open" class="watch-btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <section class="watch-info" aria-label="영상 정보">
+        <div class="watch-info-head">
+          <h2 id="watch-title" class="watch-title"></h2>
+          <a id="watch-source" class="watch-source" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube 원문 열기" title="YouTube 원문 열기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></a>
+        </div>
+        <p class="watch-meta"><time id="watch-date"></time><span id="watch-time"></span><span id="watch-length" class="watch-length"></span></p>
+        <div id="watch-tags" class="watch-tags"></div>
+        <div id="watch-details" class="watch-details">
+          <p id="watch-desc" class="watch-desc"></p>
+          <p id="watch-note" class="watch-note" hidden>YouTube 원본 설명은 해시태그로만 구성되어 있습니다.</p>
+          <div id="watch-hash" class="watch-hash"></div>
+        </div>
+        <button type="button" id="watch-more" class="watch-more" aria-expanded="false" hidden>…더보기</button>
+      </section>
+    </div>
+  </div>
+</dialog>
 <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-caption">
   <div class="photo-shell">
     <div class="photo-toolbar"><h2 id="photo-caption"></h2><button type="button" id="photo-close" class="photo-close" aria-label="확대 사진 닫기" autofocus>×</button></div>
     <img id="photo-full" alt="" decoding="async">
+  </div>
+</dialog>
+<dialog id="dev-notes" class="dev-notes-dialog" aria-labelledby="dev-notes-title"><div class="dev-notes-content"><header class="dev-notes-header"><div><p class="dev-notes-badge">DEV NOTES</p><h2 id="dev-notes-title">개발자 노트</h2></div><form method="dialog"><button type="submit" class="dev-notes-close" aria-label="개발자 노트 닫기">×</button></form></header><div class="dev-notes-body"></div></div></dialog>
+<dialog id="install-guide" class="install-guide" aria-labelledby="install-guide-title">
+  <div class="install-guide-content">
+    <h2 id="install-guide-title">앱 설치</h2>
+    <p>Android Chrome에서 오른쪽 위 메뉴(⋮)를 열고 <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>를 선택하세요. 이미 설치했다면 홈 화면에서 IKA × TFU를 열 수 있습니다.</p>
+    <p>PC에서는 브라우저의 설치 메뉴를 이용할 수 있습니다. 설치 메뉴 이름은 브라우저에 따라 다릅니다.</p>
+    <a class="install-guide-cta" href="/download">Android 앱(APK) 다운로드</a><p class="install-note">Android 앱은 웹 앱과 같은 아카이브를 쓰며, 사이트에 접속할 수 없을 때 앱에 저장된 스냅샷으로 열립니다. 영상 재생은 인터넷 연결이 필요합니다.</p>
+    <form method="dialog"><button type="submit" class="install-guide-close">확인</button></form>
   </div>
 </dialog>
 </body>

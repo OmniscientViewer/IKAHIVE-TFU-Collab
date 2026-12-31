@@ -11,7 +11,7 @@ const crypto = require("node:crypto");
 const ROOT = path.join(__dirname, "..", "web", "public");
 const MANIFEST = path.join(ROOT, "asset-versions.json");
 const SW = path.join(ROOT, "sw.js");
-const HTML = path.join(ROOT, "index.html");
+const PAGES = [path.join(ROOT, "index.html"), path.join(ROOT, "download.html")].filter(file => fs.existsSync(file));
 const TOKENIZED = /\.\/[A-Za-z0-9._-]+\.(?:js|css)\?v=(pwa\d+)/g;
 
 const read = file => fs.readFileSync(file, "utf8");
@@ -52,14 +52,12 @@ for (const asset of tokenizedAssets()) {
 }
 
 if (changes.length) {
-  let html = read(HTML);
   let sw = read(SW);
+  for (const asset of changes) sw = setToken(sw, asset, next[asset].token);
   for (const asset of changes) {
-    html = setToken(html, asset, next[asset].token);
-    sw = setToken(sw, asset, next[asset].token);
+    for (const page of PAGES) fs.writeFileSync(page, setToken(read(page), asset, next[asset].token));
   }
   sw = sw.replace(/(ikahive-tfu-pwa-\d+-v)(\d+)/, (_, prefix, n) => prefix + (Number(n) + 1));
-  fs.writeFileSync(HTML, html);
   fs.writeFileSync(SW, sw);
 }
 

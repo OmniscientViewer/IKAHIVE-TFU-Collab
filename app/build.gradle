@@ -1,5 +1,16 @@
 plugins { id 'com.android.application' }
 
+def keystoreProperties = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreProperties.load(new FileInputStream(keystoreFile))
+
+// The release key is never committed. CI restores it from secrets and local builds read
+// keystore.properties, so the same signature keeps every published APK updateable.
+def releaseStore = keystoreProperties.getProperty('storeFile') ?: System.getenv('ANDROID_KEYSTORE_PATH')
+def releaseStorePassword = keystoreProperties.getProperty('storePassword') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def releaseAlias = keystoreProperties.getProperty('keyAlias') ?: System.getenv('ANDROID_KEY_ALIAS')
+def releaseKeyPassword = keystoreProperties.getProperty('keyPassword') ?: System.getenv('ANDROID_KEY_PASSWORD')
+
 android {
     namespace 'kr.ikahive.collab'
     compileSdk 35
@@ -8,15 +19,28 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 1
-        versionName '0.1.0-qa'
+        versionName '1.0.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    signingConfigs {
+        if (releaseStore) {
+            release {
+                storeFile file(releaseStore)
+                storePassword releaseStorePassword
+                keyAlias releaseAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         debug { applicationIdSuffix '.qa' }
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (releaseStore) signingConfig signingConfigs.release
+        }
     }
 }
 

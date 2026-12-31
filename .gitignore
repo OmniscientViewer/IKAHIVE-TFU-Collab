@@ -6,3 +6,5 @@ local.properties
 *.apk
 .idea/
 .DS_Store
+keystore.properties
+!web/public/downloads/*.apk

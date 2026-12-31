@@ -23,9 +23,10 @@ import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 
 public final class MainActivity extends Activity {
-    private static final String HOST = "ikahive-time-for-us.softbrush512.chatgpt.site";
-    private static final String HOME = "https://" + HOST + "/";
-    private static final String LOCAL = "https://appassets.androidplatform.net/assets/archive/index.html";
+    private static final String HOST = "ikahive-timeforus.vercel.app";
+    // The page hides install/download affordances when it knows it runs inside the app.
+    private static final String HOME = "https://" + HOST + "/?app=1";
+    private static final String LOCAL = "https://appassets.androidplatform.net/assets/archive/index.html?app=1";
     private static final int BG = Color.rgb(17, 19, 31);
     private WebView web;
     private boolean offline;
