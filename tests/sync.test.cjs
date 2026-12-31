@@ -245,3 +245,23 @@ test("data.js 캐시 토큰은 페이지와 서비스 워커가 일치한다", (
   assert.strictEqual(new Set([...page, ...worker]).size, 1);
 });
 
+
+test("푸터는 스냅샷 날짜와 자동 갱신 확인 시각을 데이터에서 읽는다", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "../web/public/index.html"), "utf8");
+  assert.match(html, /id="footer-status"/);
+  assert.ok(!/Last updated 20\d\d\./.test(html), "the footer must not hardcode a date");
+  const app = fs.readFileSync(path.join(__dirname, "../web/public/app.js"), "utf8");
+  const source = app.match(/function footerStatus\(\)\{[\s\S]*?\n\}/)[0];
+  const run = (meta, site) =>
+    new Function("window", "state", `${source};return footerStatus();`)(
+      { ARCHIVE_PREVIEW: { meta } },
+      { site }
+    );
+  assert.strictEqual(run({ snapshot: "2026-12-31" }, "ika"), "저장소 스냅샷 2026.12.31 · 자동 갱신 대기");
+  assert.match(
+    run({ snapshot: "2026-12-31", ika: { syncedAt: "2026-12-31T03:04:05.000Z" } }, "ika"),
+    /^저장소 스냅샷 2026\.12\.31 · 자동 갱신 \d{2}:\d{2} 확인$/
+  );
+});
