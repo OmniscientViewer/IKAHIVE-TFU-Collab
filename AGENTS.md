@@ -19,6 +19,7 @@
 ## 자주 쓰는 명령
 
 ```bash
+node tools/stamp-assets.cjs           # 자산 해시 확인 후 ?v= 토큰·SW 캐시 범프
 node --test tests/*.test.cjs          # 전체 테스트
 node tools/build-archive-data.cjs     # data.js 재생성(원본 스냅샷 기준)
 python3 -m http.server 8902 -d web/public   # 로컬 확인
@@ -39,3 +40,4 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - `app/src/main/assets/archive/data.js`는 APK에 동봉되는 별도 스냅샷이다. 웹 스냅샷 재빌드는 이 파일을 건드리지 않는다.
 - 원본의 상시 수집은 두 갈래다: IKAHIVE는 `scripts/fan_feed_sweep.py`(크루 피드 전체를 매 틱 무료로 읽어 검증 큐에 넣음) + 팬 정책 드레인, TIME FOR US는 `collect()` 안의 `rss_sweep`(등록 채널 전체 피드) + 큐 해소 배치. 둘 다 새 채널·새 업로드를 회전을 기다리지 않고 잡는다.
 - GitHub 무료 러너의 cron은 5분 예약을 지키지 못한다. 실측 유효 주기는 IKAHIVE 약 35분, TIME FOR US 약 41분이며, 그래서 공식 공개 반영 중앙값이 9분(IKAHIVE)·22분(TIME FOR US)으로 벌어진다. 5분 목표는 WebSub 경로로만 달성된다.
+- `web/public`의 스크립트·스타일을 수정하면 `node tools/stamp-assets.cjs`를 실행해 토큰을 올린다. 토큰이 그대로면 설치된 PWA가 서비스 워커 캐시의 이전 파일을 계속 쓴다. `tests/asset-versions.test.cjs`가 누락을 잡는다.
