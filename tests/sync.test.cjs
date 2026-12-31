@@ -265,3 +265,17 @@ test("푸터는 스냅샷 날짜와 자동 갱신 확인 시각을 데이터에�
     /^저장소 스냅샷 2026\.12\.31 · 자동 갱신 \d{2}:\d{2} 확인$/
   );
 });
+
+test("버전이 그대로여도 확인 시각을 남긴다", () => {
+  global.window = { ARCHIVE_PREVIEW: { meta: { ika: {} } }, dispatchEvent: event => captured.push(event.detail) };
+  global.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
+  const captured = [];
+  const { syncStampCurrent } = require("../web/public/sync.js");
+  syncStampCurrent("ika", "v1");
+  const meta = global.window.ARCHIVE_PREVIEW.meta.ika;
+  assert.equal(meta.syncedVersion, "v1");
+  assert.ok(!Number.isNaN(Date.parse(meta.syncedAt)));
+  assert.deepEqual(captured, [{ brand: "ika", version: "v1", status: "current" }]);
+  delete global.window;
+  delete global.CustomEvent;
+});

@@ -395,6 +395,16 @@ function syncApplyCached(brand, cached) {
   return result;
 }
 
+// A version check that ends without new rows still tells visitors the archive is
+// current, so the footer can show when the last successful check happened.
+function syncStampCurrent(brand, version) {
+  const meta = window.ARCHIVE_PREVIEW && window.ARCHIVE_PREVIEW.meta;
+  if (meta && meta[brand]) {
+    Object.assign(meta[brand], { syncedVersion: version, syncedAt: new Date().toISOString() });
+  }
+  window.dispatchEvent(new CustomEvent("collab:sync", { detail: { brand, version, status: "current" } }));
+}
+
 async function syncBrand(brand, stored, seq) {
   const source = SYNC_SOURCES[brand];
   const data = window.ARCHIVE_PREVIEW;
@@ -409,11 +419,15 @@ async function syncBrand(brand, stored, seq) {
   } catch {
     return { brand, status: "offline", lastGood: !!cached, version: cached && cached.version };
   }
-  if (versionInfo.notModified) return { brand, status: "current", version: cached.version };
+  if (versionInfo.notModified) {
+    syncStampCurrent(brand, cached.version);
+    return { brand, status: "current", version: cached.version };
+  }
   const version = versionInfo.data && versionInfo.data.version;
   if (!version) return { brand, status: "no-version" };
   if (cached && cached.version === version) {
     await syncCacheSet(brand, Object.assign({}, cached, { versionEtag: versionInfo.etag }));
+    syncStampCurrent(brand, version);
     return { brand, status: "current", version };
   }
 
@@ -559,7 +573,7 @@ if (typeof window !== "undefined") {
   window.CollabSync = {
     projectIka, projectTfu, mergeRows, syncValid, validateRows, deriveTab, applyExclusions,
     syncHashtags, syncDesc, syncEra, SYNC_MUTABLE,
-    syncRun, syncTick, syncCachedOnly
+    syncRun, syncTick, syncCachedOnly, syncStampCurrent
   };
 }
 if (typeof document !== "undefined") {
@@ -580,5 +594,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, syncApply, syncHashtags, syncDesc, syncEra, SYNC_MUTABLE, SYNC_THROTTLE, SYNC_HEARTBEAT, SYNC_MAX_REBUILD, GROUPS, BUCKET_TABS };
+  module.exports = { projectIka, projectTfu, mergeRows, validateRows, syncValid, deriveTab, applyExclusions, syncApply, syncHashtags, syncDesc, syncEra, syncStampCurrent, SYNC_MUTABLE, SYNC_THROTTLE, SYNC_HEARTBEAT, SYNC_MAX_REBUILD, GROUPS, BUCKET_TABS };
 }
