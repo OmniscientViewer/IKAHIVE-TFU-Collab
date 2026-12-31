@@ -10,10 +10,12 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const memberData={IVE:[["안유진","yujin","유진"],["가을","gaeul"],["레이","rei"],["장원영","wonyoung","원영"],["리즈","liz"],["이서","leeseo"]],KiiiKiii:[["이솔","leesol"],["지유","jiyu"],["수이","sui"],["하음","haum"],["키야","kiya"]],USPEER:[["소이","soee"],["시안","sian"],["서유","seoyu"],["다온","daon"],["채나","chaena"],["로아","roa"]]};
 const tabs=[["contents","Contents","#7db7f0"],["shorts","Shorts","#e994af"],["live","Live","#f1a18d"],["fan","Fan Contents","#b4a2ec"],["awards","Chart & Awards","#e9c678"]];
 const icons={contents:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',shorts:'<rect x="7" y="3" width="10" height="18" rx="2.3"/><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor" stroke="none"/>',live:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.1 7.1a6.9 6.9 0 0 0 0 9.8m9.8-9.8a6.9 6.9 0 0 1 0 9.8M4.4 4.4a10.6 10.6 0 0 0 0 15.2m15.2-15.2a10.6 10.6 0 0 1 0 15.2"/>',fan:'<path d="M12 20s-8-4.5-8-10a4.4 4.4 0 0 1 8-2.4 4.4 4.4 0 0 1 8 2.4c0 5.5-8 10-8 10z"/>',awards:'<path d="M8 4.5h8v4a4 4 0 0 1-8 0zm0 2H4.5v1a3.5 3.5 0 0 0 3.5 3.5m8-4.5h3.5v1a3.5 3.5 0 0 1-3.5 3.5M12 12.5v5m-4 2h8m-6-2h4"/>'};
-const state={site:"ika",group:"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
-// Remember only the selected archive on this device. Content remains a public snapshot.
-try{const saved=localStorage.getItem("collab.archive");if(saved==="tfu"){state.site="tfu";state.group="USPEER"}}catch{}
-function saveBrand(){try{localStorage.setItem("collab.archive",state.site)}catch{}}
+const storedBrand=(()=>{try{return localStorage.getItem("collab.archive")}catch{return null}})();
+// 앱은 URL로 사이트를 고정하고(다른 아카이브는 다른 페이지), 웹은 이 기기에서 마지막으로
+// 본 아카이브를 기억한다. 둘 다 같은 스냅샷을 읽는다.
+const boot=window.CollabEmbed?window.CollabEmbed.resolve(location.search,storedBrand):{site:"ika",group:"ALL",embed:false,locked:false};
+const state={site:boot.site,group:boot.group,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
+function saveBrand(){if(boot.locked)return;try{localStorage.setItem("collab.archive",state.site)}catch{}}
 
 function resetFilters(){Object.assign(state,{category:"All",year:"All",channel:"All",platform:"All",format:"All",page:1,awardYear:"All",awardType:"All",awardPage:1});}
 function resetFacets(){Object.assign(state,{year:"All",channel:"All",page:1});}
@@ -346,8 +348,9 @@ function footerStatus(){
   const clock=`${String(stamp.getHours()).padStart(2,"0")}:${String(stamp.getMinutes()).padStart(2,"0")}`;
   return `${base} · 자동 갱신 ${clock} 확인`;
 }
-function render(){document.body.dataset.site=state.site;$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#footer-status").textContent=footerStatus();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
-document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
+function render(){document.body.dataset.site=state.site;if(boot.locked){document.documentElement.dataset.embed="1";document.querySelectorAll(".brand-switch [data-site]").forEach(b=>{b.hidden=b.dataset.site!==state.site});const sep=document.querySelector(".brand-sep");if(sep)sep.hidden=true}$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#footer-status").textContent=footerStatus();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
+document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{
+  if(boot.locked)return;Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
 $("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
 window.addEventListener("collab:sync",()=>{$("#footer-status").textContent=footerStatus()});window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();player.refreshBadges();window.scrollTo(0,y)});render();
 

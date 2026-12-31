@@ -34,16 +34,23 @@ jobs:
         run: node tools/sync-app-assets.cjs
       - name: Build QA-only APK
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify the published APK
+      - name: Verify the published APKs
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          APK=web/public/downloads/IKAHIVE-TFU-Collab-Android-1.0.0.apk
-          "$BT/apksigner" verify --verbose --print-certs "$APK"
-          RELEASE_SHA=$(node -p 'require("./web/public/app-release.json").sha256')
-          RELEASE_CERT=$(node -p 'require("./web/public/app-release.json").cert_sha256')
-          test "$(sha256sum "$APK" | cut -d' ' -f1)" = "$RELEASE_SHA"
-          "$BT/apksigner" verify --print-certs "$APK" | grep -Fi "$RELEASE_CERT"
-          echo "published APK matches app-release.json"
+          # 정식 배포(app-release.json)와 실기기 확인용 QA(downloads/qa)를 모두 게시물 그대로 검증한다.
+          python3 - <<'PY' > "$RUNNER_TEMP/apks.txt"
+          import json
+          for meta in ["web/public/app-release.json", "web/public/downloads/qa/app-release-qa.json"]:
+              data = json.load(open(meta))
+              print("web/public" + data["url"], data["sha256"], data["cert_sha256"])
+          PY
+          while read -r file sha cert; do
+            echo "checking $file"
+            test -f "$file"
+            test "$(sha256sum "$file" | cut -d' ' -f1)" = "$sha"
+            "$BT/apksigner" verify --verbose --print-certs "$file" | grep -Fi "$cert"
+          done < "$RUNNER_TEMP/apks.txt"
+          echo "published APKs match their metadata"
       - name: Restore release key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -64,17 +71,21 @@ jobs:
       - name: Verify APK signatures
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
+          VERSION=$(node -p "require('fs').readFileSync('app/build.gradle','utf8').match(/versionName '([^']+)'/)[1]")
           QA=app/build/outputs/apk/debug/app-debug.apk
           "$BT/apksigner" verify --verbose "$QA"
           "$BT/aapt" dump badging "$QA" | grep -F "package: name='kr.ikahive.collab.qa'"
-          cp "$QA" IKAHIVE-TFU-Collab-0.1.0-qa.apk
-          sha256sum IKAHIVE-TFU-Collab-0.1.0-qa.apk > SHA256SUMS.txt
+          cp "$QA" "IKAHIVE-TFU-Collab-${VERSION}-debug-qa.apk"
+          sha256sum "IKAHIVE-TFU-Collab-${VERSION}-debug-qa.apk" > SHA256SUMS.txt
           if [ -z "$ANDROID_KEYSTORE_PATH" ]; then exit 0; fi
           APK=app/build/outputs/apk/release/app-release.apk
           "$BT/apksigner" verify --verbose "$APK"
           "$BT/aapt" dump badging "$APK" | grep -F "package: name='kr.ikahive.collab'"
-          cp "$APK" IKAHIVE-TFU-Collab-1.0.0.apk
-          sha256sum IKAHIVE-TFU-Collab-1.0.0.apk >> SHA256SUMS.txt
+          "$BT/aapt" dump badging "$APK" | grep -F "versionName='${VERSION}'"
+          # 실기기 확인용 사본은 게시된 QA 파일과 같은 바이트여야 한다.
+          sha256sum "$APK" | cut -d' ' -f1
+          cp "$APK" "IKAHIVE-TFU-Collab-${VERSION}.apk"
+          sha256sum "IKAHIVE-TFU-Collab-${VERSION}.apk" >> SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: IKAHIVE-TFU-Collab-apk

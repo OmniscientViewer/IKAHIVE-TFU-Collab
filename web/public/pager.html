@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11131f">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="IKAHIVE(IVE·KiiiKiii)와 TIME FOR US(USPEER)를 좌우로 넘겨 보는 안드로이드 앱 화면.">
+<title>IKAHIVE × TIME FOR US</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/collab-192-v3.png">
+<link rel="stylesheet" href="style.css?v=pwa1">
+<style>
+  html,body{height:100%}
+  body.pager-body{margin:0;display:block;min-height:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
+  .pager{display:flex;flex-direction:column;height:100%;min-height:0}
+  .pager-track{display:flex;flex:1 1 auto;min-height:0;will-change:transform;transform:translate3d(0,0,0);transition:transform .34s cubic-bezier(.22,.61,.36,1)}
+  .pager-track.is-dragging{transition:none}
+  .pager-page{position:relative;flex:0 0 100%;min-width:0;height:100%;background:var(--bg)}
+  .pager-page iframe{display:block;width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
+  .pager-indicator{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+  .pager-tab{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border:1px solid transparent;border-radius:999px;background:none;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,border-color .16s}
+  .pager-tab:hover{color:var(--text)}
+  .pager-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .pager-tab[aria-selected=true]{color:var(--text);background:var(--hover);border-color:var(--line)}
+  .pager-dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;transition:opacity .16s,transform .16s}
+  .pager-tab[data-page="0"]{--pager-tone:#a8b7ff}
+  .pager-tab[data-page="1"]{--pager-tone:#8fd0f5}
+  .pager-tab[aria-selected=true] .pager-dot{background:var(--pager-tone);opacity:1;transform:scale(1.15)}
+  @media (prefers-reduced-motion:reduce){.pager-track{transition:none}}
+  @media (max-width:360px){.pager-tab{padding:0 10px;font-size:12px}}
+</style>
+</head>
+<body class="pager-body">
+<main class="pager" id="collab-pager">
+  <div class="pager-track" id="collab-track">
+    <section class="pager-page" data-site="ika" aria-label="IKAHIVE 아카이브">
+      <iframe title="IKAHIVE 아카이브 · IVE · KiiiKiii" src="index.html?app=1&amp;embed=1&amp;site=ika" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="same-origin"></iframe>
+    </section>
+    <section class="pager-page" data-site="tfu" aria-label="TIME FOR US 아카이브">
+      <iframe title="TIME FOR US 아카이브 · USPEER" src="index.html?app=1&amp;embed=1&amp;site=tfu" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="same-origin"></iframe>
+    </section>
+  </div>
+  <nav class="pager-indicator" id="collab-indicator" role="tablist" aria-label="아카이브 페이지 선택">
+    <button type="button" class="pager-tab" role="tab" data-page="0" aria-selected="true" aria-controls="collab-track" aria-label="IKAHIVE 아카이브로 이동"><span class="pager-dot" aria-hidden="true"></span><span class="pager-label">IKAHIVE</span></button>
+    <button type="button" class="pager-tab" role="tab" data-page="1" aria-selected="false" aria-controls="collab-track" tabindex="-1" aria-label="TIME FOR US 아카이브로 이동"><span class="pager-dot" aria-hidden="true"></span><span class="pager-label">TIME FOR US</span></button>
+  </nav>
+</main>
+<script src="pager.js" defer></script>
+</body>
+</html>

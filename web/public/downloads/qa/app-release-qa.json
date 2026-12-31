@@ -1,0 +1,28 @@
+{
+  "channel": "qa",
+  "official": false,
+  "approved": false,
+  "version": "1.0.1",
+  "version_code": 2,
+  "package": "kr.ikahive.collab",
+  "label": "IKAHIVE × TIME FOR US",
+  "min_sdk": 26,
+  "target_sdk": 35,
+  "file": "IKAHIVE-TFU-Collab-Android-1.0.1-qa.apk",
+  "url": "/downloads/qa/IKAHIVE-TFU-Collab-Android-1.0.1-qa.apk",
+  "size_bytes": 5022717,
+  "sha256": "d2f4d2668cf624cbd262780814d823722d78f717b79163cd7de809b9444e7e32",
+  "cert_sha256": "1d19cfc7530cf880a2118c00dfc8915dbf402bd540330a84844e734382c66852",
+  "keystore": "ikahive-tfu-collab (same key as 1.0.0)",
+  "built_at": "2026-12-31",
+  "changes": [
+    "IKAHIVE(IVE·KiiiKiii)와 TIME FOR US(USPEER)를 좌우로 넘기는 두 개의 독립 페이지로 분리",
+    "하단 페이지 인디케이터, 페이지별 검색·필터·메뉴·스크롤 위치 독립 유지",
+    "가로 스크롤·재생 화면·입력 위에서는 페이지 전환이 시작되지 않도록 제스처 충돌 차단",
+    "뒤로 가기: 열린 화면 닫기 → 첫 페이지 → 앱 종료 순서"
+  ],
+  "notes": [
+    "실기기 승인 전에는 정식 배포(app-release.json)에 올리지 않는다",
+    "1.0.0과 같은 패키지·같은 서명 키이므로 그대로 덮어 설치된다"
+  ]
+}

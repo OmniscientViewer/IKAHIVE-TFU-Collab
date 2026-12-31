@@ -24,9 +24,10 @@ import androidx.webkit.WebViewAssetLoader;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "ikahive-timeforus.vercel.app";
-    // The page hides install/download affordances when it knows it runs inside the app.
-    private static final String HOME = "https://" + HOST + "/?app=1";
-    private static final String LOCAL = "https://appassets.androidplatform.net/assets/archive/index.html?app=1";
+    // The shell hides install/download affordances when it knows it runs inside the app,
+    // and holds the two archives as separate swipeable pages.
+    private static final String HOME = "https://" + HOST + "/pager.html?app=1";
+    private static final String LOCAL = "https://appassets.androidplatform.net/assets/archive/pager.html?app=1";
     private static final int BG = Color.rgb(17, 19, 31);
     private WebView web;
     private boolean offline;
@@ -71,8 +72,14 @@ public final class MainActivity extends Activity {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                if (!request.isForMainFrame()) return false;
-                return route(request.getUrl());
+                Uri uri = request.getUrl();
+                if (!request.isForMainFrame()) {
+                    // An archive page loads inside its own frame; anything else leaves the app
+                    // so the frame never turns into a random third-party page.
+                    if (isHome(uri) || isLocal(uri)) return false;
+                    return route(uri);
+                }
+                return route(uri);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return route(Uri.parse(url));
@@ -148,7 +155,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true;}return false;})()", result -> {
+        web.evaluateJavascript("window.CollabPager?window.CollabPager.back():false", result -> {
             if ("true".equals(result)) return;
             if (offline) { finish(); return; }
             if (web.canGoBack()) web.goBack(); else finish();

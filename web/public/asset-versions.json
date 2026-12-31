@@ -27,17 +27,21 @@
     "token": "pwa15",
     "sha256": "60b11208f24a7984334e4f43b1cc0a71484d2042b0af8d913393dde63a9ed323"
   },
+  "embed-mode.js": {
+    "token": "pwa1",
+    "sha256": "3e06569432c4d51eca0c1e1fc1cec282043e29bae21fd5d28ac8462ef8e8457d"
+  },
   "app.js": {
-    "token": "pwa19",
-    "sha256": "d2e69ae567725e9c3dcd20fb27a142921b5a5c925ca135721cd5c268ea36559f"
+    "token": "pwa20",
+    "sha256": "88351c48eba31673a89c4b5998ed1d4297b028e2921e1e011c9fb1aa8539b602"
   },
   "install-app.js": {
     "token": "pwa16",
     "sha256": "24710e703f9c2957d8b66719cf1e50f039384cdf39511a692aba448cb2344ee0"
   },
   "dev-notes.js": {
-    "token": "pwa18",
-    "sha256": "cd5573605f8c5e4079ab7eef51484950d5acec1819697d5604e13839cc960161"
+    "token": "pwa19",
+    "sha256": "28ba9b6bb0c04d71d8c2765bb59863d4d864ddeb31914d2c768f622424cdb0d2"
   },
   "sync.js": {
     "token": "pwa20",
