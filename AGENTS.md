@@ -34,6 +34,7 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - 감사 후보 복구는 원본 저장소의 `audit-recovery.yml`(`scripts/recover_audit_candidates.py`)이 담당한다. 후보 파일은 `data/audit/audit-candidates-2026-12-30.json`.
 - 동기화: 브라우저는 탭이 열려 있는 동안 `sync.js`가 2분마다 버전을 확인하고 5분 스로틀로 실제 요청한다. 원본 버전이 바뀐 경우에만 스냅샷을 받는다.
 - 성장 가드: 검증된 원본이 1.6배를 넘게 성장하면(대량 복구) `validateRows(..., {allowGrowth:true})`가 6배·12만 행 상한 안에서 병합을 허용한다. 기존 기록은 지우지 않고 신규만 더한다.
+- `data.js`의 `ika` 행 수는 원본 `counts.contents`와 같지 않다. `projectIka`가 contents+videos+youtube_lives를 합치고, 병합은 기존 행을 지우지 않으므로 원본 스냅샷에 없는 Notice 20행이 남는다(2026-12-31 기준 18,818+164+105+20=19,107). 같은 스냅샷·같은 규칙으로 다시 계산해 확인한 값이다.
 - 오프라인 스냅샷은 `.github/workflows/sync-sources.yml`이 30분마다 두 원본의 공개 스냅샷을 받아 `tools/build-archive-data.cjs`로 `data.js`를 재빌드하고, 실제 변경이 있을 때만 커밋한다. `data.js` 내용이 바뀌면 빌드 도구가 `index.html`·`sw.js`의 `data.js?v=` 토큰을 내용 해시로 바꾸고 PWA 캐시 번호를 올려 이전 사본이 남지 않게 한다.
 - `app/src/main/assets/archive/data.js`는 APK에 동봉되는 별도 스냅샷이다. 웹 스냅샷 재빌드는 이 파일을 건드리지 않는다.
 - 원본의 상시 수집은 두 갈래다: IKAHIVE는 `scripts/fan_feed_sweep.py`(크루 피드 전체를 매 틱 무료로 읽어 검증 큐에 넣음) + 팬 정책 드레인, TIME FOR US는 `collect()` 안의 `rss_sweep`(등록 채널 전체 피드) + 큐 해소 배치. 둘 다 새 채널·새 업로드를 회전을 기다리지 않고 잡는다.
