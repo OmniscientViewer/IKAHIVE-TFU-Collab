@@ -77,7 +77,8 @@ test("스와이프 판정은 거리와 속도로만 페이지를 넘긴다", () 
   const { api } = loadPager();
   assert.equal(api.resolveSwipe(-120, 360, 0), 1, "충분히 왼쪽으로 끌면 다음 페이지");
   assert.equal(api.resolveSwipe(120, 360, 0), -1, "충분히 오른쪽으로 끌면 이전 페이지");
-  assert.equal(api.resolveSwipe(-40, 360, -0.6), 1, "짧아도 빠르게 튕기면 넘어간다");
+  assert.equal(api.resolveSwipe(-40, 360, -0.6), 0, "40px 빠른 튕김은 짧은 제스처로 복귀");
+  assert.equal(api.resolveSwipe(-60, 360, -0.6), 1, "충분히 빠른 튕김은 넘어간다");
   assert.equal(api.resolveSwipe(-40, 360, 0), 0, "짧고 느린 드래그는 무시");
   assert.equal(api.resolveSwipe(12, 360, 0), 0, "탭 수준의 움직임은 무시");
   assert.equal(api.resolveSwipe(-90, 360, 0.9), 1, "먼 거리는 속도 방향과 무관하게 넘어간다");
@@ -90,7 +91,7 @@ test("인디케이터 전환은 트랙을 한 페이지 너비만큼 옮긴다",
   assert.equal(api.index(), 0);
   api.go(1);
   assert.equal(api.index(), 1);
-  assert.ok(track.style.transform.includes("-100%"), track.style.transform);
+  assert.ok(track.style.transform.includes("-360px"), track.style.transform);
   api.go(9);
   assert.equal(api.index(), 1, "마지막 페이지를 넘어가지 않는다");
   api.go(-3);
@@ -105,6 +106,11 @@ test("페이지 넘김은 재생·입력·가로 스크롤 위에서 시작하�
   assert.match(pagerJs, /Math\.abs\(dx\) > Math\.abs\(dy\) \* GESTURE\.RATIO \? "x" : "y"/);
 });
 
+test("가로 제스처는 브라우저 뒤로가기로 새지 않는다", () => {
+  assert.match(pagerJs, /doc\.addEventListener\("touchmove"[\s\S]*?\{ passive: false \}/);
+  assert.match(pagerJs, /gesture\.axis === "x" && event\.cancelable\) event\.preventDefault\(\)/);
+});
+
 test("뒤로 가기는 열린 화면을 닫고 첫 페이지로 돌아간다", () => {
   const { api } = loadPager();
   assert.equal(api.back(), false, "첫 페이지에서는 앱이 뒤로 가기를 처리하지 않는다");
@@ -115,7 +121,7 @@ test("뒤로 가기는 열린 화면을 닫고 첫 페이지로 돌아간다", (
 });
 
 test("애니메이션은 부드럽게 넘어가고 감소 효과 설정을 존중한다", () => {
-  assert.match(pagerHtml, /transition:transform \.34s cubic-bezier/);
+  assert.match(pagerHtml, /transition:transform \.22s cubic-bezier/);
   assert.match(pagerHtml, /@media \(prefers-reduced-motion:reduce\)\{\.pager-track\{transition:none\}\}/);
   assert.match(pagerHtml, /env\(safe-area-inset-bottom/);
 });
