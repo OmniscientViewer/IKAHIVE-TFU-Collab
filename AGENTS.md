@@ -41,7 +41,8 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - APK를 다시 낼 때는 `node tools/stamp-assets.cjs` → `node tools/sync-app-assets.cjs` → `:app:assembleRelease` → `web/public/downloads/`의 APK·`.apk.sha256`·`web/public/app-release.json`(size·sha256) 순서로 맞춘다. 배포 페이지는 `app-release.json`을 읽어 링크·용량·해시를 그리므로 HTML은 고치지 않는다.
 - 앱 진입점은 `web/public/pager.html`이다. 같은 `index.html`을 `?app=1&embed=1&site=ika|tfu`로 두 iframe에 각각 띄우므로 검색·필터·메뉴·스크롤이 문서 단위로 분리된다. 브라우저 방문자는 지금처럼 `index.html`에서 헤더로 두 사이트를 오가며, 셸은 앱에서만 열린다.
 - 페이지 전환 제스처는 셸이 iframe 문서(same-origin)에 직접 리스너를 달아 판정한다. 열린 dialog, 입력 요소, 가로 스크롤 컨테이너 위에서 시작한 손짓은 넘기지 않고, 판정 규칙은 `tests/pager.test.cjs`가 잡는다.
-- 정식 배포는 `web/public/app-release.json`(+`downloads/*.apk`), 실기기 승인 전 빌드는 `web/public/downloads/qa/app-release-qa.json`(+`downloads/qa/*.apk`)로 나눈다. 현재 QA 기준은 `1.0.1-qa.4`(versionCode 5, build `qa-1.0.1-5`)이다. `.gitignore`의 `*.apk` 예외는 `downloads/`와 `downloads/qa/` 두 경로 모두 필요하다.
+- 정식 배포는 `web/public/app-release.json`(+`downloads/*.apk`), 실기기 승인 전 빌드는 `web/public/downloads/qa/app-release-qa.json`(+`downloads/qa/*.apk`)로 나눈다. 현재 QA 기준은 `1.0.2-qa.4`(versionCode 5, build `qa-1.0.2-5`)이고 정식은 `1.0.1`을 유지한다. `.gitignore`의 `*.apk` 예외는 `downloads/`와 `downloads/qa/` 두 경로 모두 필요하다.
+- Collab Android 1.0.2 정식 후보(versionCode 6)는 새 2027 릴리스 키(cert SHA-256 `02135ab2b33de909ddd407de1976b7a928a3d17b2d0b593deaae7774521541d2`)로 서명했다. 기존 1.0.1과 키가 달라 덮어쓰기 업데이트가 되지 않으므로, 대표 승인 뒤 정식 배포 시 삭제·재설치를 안내한다. 후보 코드는 `release/collab-1.0.2-signing` 브랜치에 있고 main에는 아직 병합하지 않는다.
 - `tests/android-app.test.cjs`는 동봉 셸이 배포본과 같은지 보되 `data.js`는 뺀다. 동봉 카탈로그는 APK를 낼 때만 갱신되므로 웹 스냅샷보다 뒤처지는 게 정상이다.
 - 원본의 상시 수집은 두 갈래다: IKAHIVE는 `scripts/fan_feed_sweep.py`(크루 피드 전체를 매 틱 무료로 읽어 검증 큐에 넣음) + 팬 정책 드레인, TIME FOR US는 `collect()` 안의 `rss_sweep`(등록 채널 전체 피드) + 큐 해소 배치. 둘 다 새 채널·새 업로드를 회전을 기다리지 않고 잡는다.
 - GitHub 무료 러너의 cron은 5분 예약을 지키지 못한다. 실측 유효 주기는 IKAHIVE 약 35분, TIME FOR US 약 41분이며, 그래서 공식 공개 반영 중앙값이 9분(IKAHIVE)·22분(TIME FOR US)으로 벌어진다. 5분 목표는 WebSub 경로로만 달성된다.
