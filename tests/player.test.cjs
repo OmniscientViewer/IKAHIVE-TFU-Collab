@@ -104,10 +104,12 @@ test("본편 화면은 공식 컨트롤을 쓰고 실패 상태를 처리한다"
   assert.match(html, /id="watch-dialog"/);
   assert.match(html, /id="watch-host"/);
   assert.match(html, /id="watch-error"/);
-  assert.match(html, /id="watch-source"/);
-  assert.match(src, /autoplay:"1",playsinline:"1",rel:"0"/);
+  assert.match(html, /id="watch-title"/);
+  assert.match(html, /id="watch-channel"/);
+  assert.match(html, /id="watch-error-open"/);
+  assert.match(src, /autoplay:"1",playsinline:"1",controls:"1"/);
   assert.match(src, /post\(frame,"addEventListener",\["onError"\]\)/);
-  assert.match(src, /setWatchError\(info\.state===100/);
+  assert.match(src, /if\(code===100\)setWatchError/);
   assert.match(src, /,12000\);/, "무한 로딩 방지 타이머");
   assert.match(src, /window\.addEventListener\("popstate"/, "뒤로 가기로 닫힌다");
   assert.match(src, /dialog\.addEventListener\("cancel"/);
@@ -118,7 +120,7 @@ test("Shorts는 세로 비율로 재생한다", () => {
   const css = read("style.css");
   const src = read("player.js");
   assert.match(src, /dialog\.classList\.toggle\("is-shorts",shorts\)/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-host\{[^}]*aspect-ratio:9\/16/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*aspect-ratio:9\/16/);
 });
 
 test("썸네일 중앙 오버레이는 사라지고 카드는 사이트 재생으로 연결된다", () => {
@@ -128,7 +130,7 @@ test("썸네일 중앙 오버레이는 사라지고 카드는 사이트 재생�
   assert.match(app, /if\(e\.metaKey\|\|e\.ctrlKey\|\|e\.shiftKey\|\|e\.altKey\|\|e\.button!==0\)return;/, "새 탭 열기는 유지");
   assert.match(app, /e\.preventDefault\(\);\s*player\.open\(v\);/);
   assert.match(app, /if\(!notice\)\{[\s\S]*?player\.attachPreview/);
-  assert.match(app, /function renderGrid\(\)\{\s*const grid=\$\("#content-grid"\);player\.stopAll\(\);/);
+  assert.match(app, /function renderGrid\(\)\{\s*if\(!data\)return;\s*const grid=\$\("#content-grid"\);player\.stopAll\(\);/);
 });
 
 test("NEW 배지는 분류 아이콘 바로 오른쪽에 붙고 스펙 색상을 쓴다", () => {

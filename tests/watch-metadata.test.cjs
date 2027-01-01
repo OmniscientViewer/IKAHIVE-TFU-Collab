@@ -75,28 +75,29 @@ test("멤버 상징색은 원본 아카이브 값을 유지한다", () => {
 
 test("재생 화면 마크업은 제목·일시·키워드·해시태그·더보기를 갖는다", () => {
   const html = read("index.html");
-  for (const id of ["watch-date", "watch-time", "watch-tags", "watch-details", "watch-desc", "watch-hash", "watch-more"]) {
+  for (const id of ["watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-desc", "watch-desc-full", "watch-hash", "watch-more"]) {
     assert.ok(html.includes(`id="${id}"`), `${id} 유지`);
   }
 });
 
-test("본편 화면은 원본 치수(16:9·동일 폭 정보 패널·18px 제목)를 따른다", () => {
+test("본편 화면은 1.0.4 치수(전체 폭 16:9·48dp 헤더·16px 제목)를 따른다", () => {
   const css = read("style.css");
-  assert.match(css, /\.watch-shell\{[^}]*max-width:960px/);
-  assert.match(css, /@media\(min-width:1024px\)\{\.watch-shell\{max-width:min\(94vw,calc\(78dvh \* 16 \/ 9 \+ 64px\),2200px\)\}\}/);
-  assert.match(css, /\.watch-host\{[^}]*aspect-ratio:16\/9[^}]*max-height:54vh/);
-  assert.match(css, /@media\(min-width:1024px\)\{\.watch-host\{max-height:78dvh\}\}/);
-  assert.match(css, /\.watch-info\{[^}]*width:100%[^}]*background:rgba\(255,255,255,\.06\)/);
-  assert.match(css, /\.watch-title\{font-size:18px[^}]*font-weight:700/);
-  assert.match(css, /\.watch-tag\{[^}]*height:26px[^}]*border-radius:999px[^}]*font-size:12px/);
-  assert.match(css, /\.watch-desc\{font-size:14px;line-height:1\.625/);
+  assert.match(css, /\.watch-dialog\{position:fixed;inset:0;[^}]*width:100%[^}]*height:100%/);
+  assert.match(css, /\.watch-head\{[^}]*height:48px[^}]*min-height:48px/);
+  assert.match(css, /\.watch-stage \.ytwrap\{[^}]*width:100%[^}]*border-radius:0[^}]*aspect-ratio:16\/9/);
+  assert.match(css, /\.watch-info\{[^}]*padding:16px/);
+  assert.match(css, /\.watch-title\{font-size:16px;font-weight:600/);
+  assert.match(css, /\.watch-keyword\{[^}]*height:28px[^}]*border-radius:7px[^}]*font-size:12px/);
+  assert.match(css, /\.watch-description-card\{[^}]*border-radius:12px;background:#1b1e2b/);
+  assert.match(css, /\.description-preview\{[^}]*webkit-line-clamp:4/);
+  assert.match(css, /\.description-preview,\.video-description,\.description-full\{[^}]*line-height:1\.6/);
 });
 
-test("Shorts는 전용 세로 화면(315x560 플레이어 + 360x560 정보)을 쓴다", () => {
+test("Shorts는 9:16 세로 무대를 쓰고 10초 바를 숨긴다", () => {
   const css = read("style.css");
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-host\{[^}]*width:315px;height:560px[^}]*aspect-ratio:9\/16/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-info\{width:360px;height:560px/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-body\{flex-direction:row/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*max-height:var\(--short-max-h\)[^}]*aspect-ratio:9\/16/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.seek-bar\{display:none\}/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-title\{font-size:16px\}/);
 });
 
 test("데이터 스냅샷은 설명·키워드·시리즈 필드를 갖는다", () => {

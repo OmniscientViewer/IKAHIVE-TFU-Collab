@@ -1,5 +1,5 @@
 "use strict";
-const data=window.ARCHIVE_PREVIEW;
+let data=window.ARCHIVE_PREVIEW||null;
 const {pageWindow,pageItems}=window.ArchivePagination;
 const archive=window.ArchiveFilter;
 const contentIcons=window.ArchiveContentIcons;
@@ -15,6 +15,7 @@ const storedBrand=(()=>{try{return localStorage.getItem("collab.archive")}catch{
 // 본 아카이브를 기억한다. 둘 다 같은 스냅샷을 읽는다.
 const boot=window.CollabEmbed?window.CollabEmbed.resolve(location.search,storedBrand):{site:"ika",group:"ALL",embed:false,locked:false};
 const state={site:boot.site,group:boot.group,member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1,year:"All",channel:"All",platform:"All",format:"All",awardYear:"All",awardType:"All",awardPage:1};
+try{const first=window.CollabFirstState;if(first&&first.site===state.site){for(const key of ["group","member","tab","category","sort","page","year","channel","platform","format","awardYear","awardType","awardPage"])if(key in first)state[key]=first[key]}}catch{}
 function saveBrand(){if(boot.locked)return;try{localStorage.setItem("collab.archive",state.site)}catch{}}
 
 function resetFilters(){Object.assign(state,{category:"All",year:"All",channel:"All",platform:"All",format:"All",page:1,awardYear:"All",awardType:"All",awardPage:1});}
@@ -211,6 +212,7 @@ function hydrateThumb(im,id,startRank=0){
     apply(rank)
   };
   im.addEventListener("load",()=>{
+    im.classList.add("is-loaded");
     const rank=Number(im.dataset.rank)||0;
     if(im.naturalWidth<THUMB_MIN_WIDTH[THUMB_QUALITIES[rank]]){step(rank+1);return}
     thumbRecord(id,rank)
@@ -228,7 +230,16 @@ function card(v){
   if(notice){a.target="_blank";a.rel="noopener noreferrer"}
   a.setAttribute("aria-label",marks.map(m=>m.label).join(" · ")+" — "+v.title+(notice?" — 공지 원문 열기":" — 사이트에서 재생"));
   const thumb=el("div","thumb");const f=el("div","thumb-fallback");f.append(el("span","",notice?"공지 원문":"썸네일 연결 대기"));thumb.append(f);
-  const im=el("img","image");im.alt="";im.width=1280;im.height=720;im.loading="lazy";im.decoding="async";const customThumb=safeUrl(v.thumbnail);if(customThumb&&!/i\.ytimg\.com\/vi\//.test(customThumb)){im.src=customThumb;im.addEventListener("error",()=>hydrateThumb(im,v.id))}else hydrateThumb(im,v.id);thumb.append(im);
+  const im=el("img","image");im.alt="";im.width=1280;im.height=720;im.loading="lazy";im.decoding="async";
+  const markLoaded=()=>im.classList.add("is-loaded");
+  const customThumb=safeUrl(v.thumbnail);
+  if(customThumb&&!/i\.ytimg\.com\/vi\//.test(customThumb)){
+    im.addEventListener("load",markLoaded,{once:true});
+    im.addEventListener("error",()=>hydrateThumb(im,v.id));
+    im.src=customThumb;
+    if(im.complete&&im.naturalWidth)markLoaded();
+  }else hydrateThumb(im,v.id);
+  thumb.append(im);
   const badges=el("div","content-marks");for(const mark of marks)badges.append(contentBadge(mark));
   const fresh=player.newBadge(v);if(fresh)badges.append(fresh);
   thumb.append(badges);
@@ -321,8 +332,35 @@ player.setNavigator((kind,value)=>{
   state.page=1;render();
   return true;
 });
+function firstPaintRows(rows){
+  const fields=["id","title","date","group","members","tab","bucket","channel","duration","shorts","category","platform","thumbnail","desc","views","observed","released","source_kind"];
+  return rows.map(v=>{const out={};for(const key of fields)if(v[key]!==undefined)out[key]=v[key];return out});
+}
+let firstPaintPending=null,firstPaintTimer=0;
+function flushFirstPaint(){
+  if(!firstPaintPending)return;
+  try{localStorage.setItem("collab.firstpage.v2",JSON.stringify(firstPaintPending))}catch{}
+  firstPaintPending=null;
+}
+function saveFirstPaint(rows){
+  if(state.search||state.page!==1||!rows.length)return;
+  const grid=$("#content-grid");if(!grid)return;
+  const payload={state:{site:state.site,group:state.group,member:state.member,tab:state.tab,category:state.category,sort:state.sort,page:state.page,year:state.year,channel:state.channel,platform:state.platform,format:state.format,awardYear:state.awardYear,awardType:state.awardType,awardPage:state.awardPage},membersHidden:$("#members-section").hidden,html:{hero:$("#hero").innerHTML,members:$("#members").innerHTML,nav:$("#primary-nav").innerHTML,filters:$("#filters").innerHTML,facets:$("#facets").innerHTML,grid:grid.innerHTML,pager:$("#pagination").innerHTML},text:{count:$("#result-count").textContent,title:$("#section-title").textContent,subtitle:$("#brand-subtitle").textContent,footerBrand:$("#footer-brand").textContent,footerStatus:$("#footer-status").textContent},rows:firstPaintRows(rows)};
+  let all={};try{all=JSON.parse(localStorage.getItem("collab.firstpage.v2")||"{}")}catch{}
+  all[state.site]=payload;
+  firstPaintPending=all;
+  clearTimeout(firstPaintTimer);
+  firstPaintTimer=setTimeout(()=>{
+    if(window.requestIdleCallback)requestIdleCallback(flushFirstPaint,{timeout:1000});
+    else flushFirstPaint();
+  },250);
+}
+window.addEventListener("pagehide",flushFirstPaint);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushFirstPaint()});
 function renderGrid(){
+  if(!data)return;
   const grid=$("#content-grid");player.stopAll();grid.replaceChildren();player.refreshBadges();
+  grid.removeAttribute("aria-busy");
   grid.className="video-grid"+(state.tab==="shorts"?" shorts-grid":"");
   $("#section-title").textContent=tabs.find(t=>t[0]===state.tab)[1];
   $("#sort").disabled=state.tab==="awards";
@@ -333,7 +371,7 @@ function renderGrid(){
   const range=pageWindow(list.length,state.page,archive.pageSizeFor(state.tab));state.page=range.page;
   if(!list.length){
     const box=el("div","empty");box.append(el("strong","","선택한 조건에 맞는 콘텐츠가 없습니다."),el("p","","다른 멤버나 분류를 선택하거나 검색어를 지워 보세요."));grid.append(box);
-  }else list.slice(range.start,range.end).forEach(v=>grid.append(card(v)));
+  }else{const pageRows=list.slice(range.start,range.end);pageRows.forEach(v=>grid.append(card(v)));renderPager(list.length,range);saveFirstPaint(pageRows);return}
   renderPager(list.length,range);
 }
 function renderNavAndGrid(){nav();renderGrid()}
@@ -348,11 +386,13 @@ function footerStatus(){
   const clock=`${String(stamp.getHours()).padStart(2,"0")}:${String(stamp.getMinutes()).padStart(2,"0")}`;
   return `${base} · 자동 갱신 ${clock} 확인`;
 }
-function render(){document.body.dataset.site=state.site;if(boot.locked){document.documentElement.dataset.embed="1";document.querySelectorAll(".brand-switch [data-site]").forEach(b=>{b.hidden=b.dataset.site!==state.site});const sep=document.querySelector(".brand-sep");if(sep)sep.hidden=true}$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#footer-status").textContent=footerStatus();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
+function render(){if(!data)return;document.body.dataset.site=state.site;if(boot.locked){document.documentElement.dataset.embed="1";document.querySelectorAll(".brand-switch [data-site]").forEach(b=>{b.hidden=b.dataset.site!==state.site});const sep=document.querySelector(".brand-sep");if(sep)sep.hidden=true}$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#footer-status").textContent=footerStatus();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
 document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{
   if(boot.locked)return;Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
-$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;renderGrid()});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
-window.addEventListener("collab:sync",()=>{$("#footer-status").textContent=footerStatus()});window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();player.refreshBadges();window.scrollTo(0,y)});render();
+let searchTimer=0;$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;clearTimeout(searchTimer);searchTimer=setTimeout(renderGrid,120)});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
+window.addEventListener("collab:sync",()=>{$("#footer-status").textContent=footerStatus()});window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();player.refreshBadges();window.scrollTo(0,y)});
+if(data)render();
+else window.addEventListener("collab:archive",()=>{data=window.ARCHIVE_PREVIEW;render();player.refreshBadges();},{once:true});
 
 // The Android wrapper loads the page with ?app=1; hide install/download there.
 if(new URLSearchParams(location.search).has("app"))document.documentElement.dataset.app="1";
