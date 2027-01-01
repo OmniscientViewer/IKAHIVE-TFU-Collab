@@ -11,12 +11,12 @@
 <link rel="stylesheet" href="style.css?v=pwa1">
 <style>
   html,body{height:100%}
-  body.pager-body{margin:0;display:block;min-height:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:pan-y}
-  .pager{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden}
-  .pager-track{display:flex;flex:1 1 auto;width:100%;max-width:100%;min-width:0;min-height:0;will-change:transform;transform:translate3d(0,0,0);transition:transform .22s cubic-bezier(.22,.61,.36,1);touch-action:pan-y}
+  body.pager-body{margin:0;display:block;min-height:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
+  .pager{display:flex;flex-direction:column;height:100%;min-height:0}
+  .pager-track{display:flex;flex:1 1 auto;min-height:0;will-change:transform;transform:translate3d(0,0,0);transition:transform .34s cubic-bezier(.22,.61,.36,1)}
   .pager-track.is-dragging{transition:none}
-  .pager-page{position:relative;flex:0 0 100%;width:100%;max-width:100%;min-width:0;height:100%;overflow:hidden;background:var(--bg)}
-  .pager-page iframe{position:relative;z-index:0;display:block;width:100%;max-width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
+  .pager-page{position:relative;flex:0 0 100%;min-width:0;height:100%;background:var(--bg)}
+  .pager-page iframe{position:relative;z-index:0;display:block;width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
   .pager-placeholder{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:var(--bg);color:var(--quiet);font-size:13px;font-weight:750;letter-spacing:.08em}
   .pager-page.is-loaded .pager-placeholder{display:none}
   .pager-indicator{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}

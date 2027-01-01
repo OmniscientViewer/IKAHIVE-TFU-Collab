@@ -29,7 +29,7 @@ test("앱 버전은 빌드 설정과 릴리스 정보에서 같다", () => {
   assert.strictEqual(Number(gradle.match(/versionCode (\d+)/)[1]), release.version_code);
   assert.strictEqual(gradle.match(/applicationId '([^']+)'/)[1], release.package);
   assert.strictEqual(release.package, "kr.ikahive.collab", "패키지명은 1.0.0과 같아야 덮어쓰기 설치가 됩니다");
-  assert.strictEqual(release.cert_sha256, "02135ab2b33de909ddd407de1976b7a928a3d17b2d0b593deaae7774521541d2", "서명 키가 릴리스 키와 일치해야 합니다");
+  assert.strictEqual(release.cert_sha256, "1d19cfc7530cf880a2118c00dfc8915dbf402bd540330a84844e734382c66852", "서명 키도 그대로여야 합니다");
   assert.ok(release.url.endsWith(`-${release.version}.apk`), "게시 파일 이름은 버전을 따릅니다");
 });
 

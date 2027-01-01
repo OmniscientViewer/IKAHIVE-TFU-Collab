@@ -8,7 +8,7 @@
   const frames = [...document.querySelectorAll(".pager-page iframe")];
   const tabs = indicator ? [...indicator.querySelectorAll("[role=tab]")] : [];
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const GESTURE = { START: 10, RATIO: 1.15, COMMIT_RATIO: 0.22, COMMIT_MIN: 56, FLICK_MIN: 48, FLICK_VX: 0.35, EDGE: 0.32 };
+  const GESTURE = { START: 10, RATIO: 1.15, COMMIT_RATIO: 0.22, COMMIT_MIN: 56, FLICK_VX: 0.35, EDGE: 0.32 };
   const last = Math.max(0, frames.length - 1);
   let index = 0;
   let drag = null;
@@ -17,21 +17,13 @@
   function resolveSwipe(dx, width, vx) {
     if (!Number.isFinite(dx) || !Number.isFinite(width) || width <= 0) return 0;
     const far = Math.abs(dx) >= Math.max(GESTURE.COMMIT_MIN, width * GESTURE.COMMIT_RATIO);
-    const flick = Math.abs(dx) >= GESTURE.FLICK_MIN && Math.abs(vx || 0) >= GESTURE.FLICK_VX;
+    const flick = Math.abs(dx) >= GESTURE.START && Math.abs(vx || 0) >= GESTURE.FLICK_VX;
     if (!far && !flick) return 0;
     return dx < 0 ? 1 : -1;
   }
 
-  function pageWidth() {
-    const rect = typeof track.getBoundingClientRect === "function" ? track.getBoundingClientRect() : null;
-    const measured = track.clientWidth || (rect && rect.width);
-    return measured > 0 ? measured : window.innerWidth;
-  }
-
   function paint(offset) {
-    // Pixel offsets are tied to the viewport, not to a percentage of a flex
-    // track whose width can include the second page on some WebViews.
-    track.style.transform = `translate3d(${-index * pageWidth() + offset}px,0,0)`;
+    track.style.transform = `translate3d(calc(${-index * 100}% + ${offset}px),0,0)`;
   }
 
   function syncTabs() {
@@ -105,7 +97,7 @@
       paint(0);
       return;
     }
-    const step = resolveSwipe(gesture.dx, pageWidth(), gesture.vx);
+    const step = resolveSwipe(gesture.dx, window.innerWidth, gesture.vx);
     setIndex(index + step, { animate: true });
   }
 
@@ -122,12 +114,8 @@
     }, passive);
     doc.addEventListener("touchmove", event => {
       const touch = event.touches[0];
-      if (!touch || !gesture) return;
-      move(gesture, touch.clientX, touch.clientY);
-      // A passive horizontal gesture is also Chrome's back-navigation gesture.
-      // Once the pager owns the axis, keep the browser from leaving the page.
-      if (gesture.axis === "x" && event.cancelable) event.preventDefault();
-    }, { passive: false });
+      if (touch && gesture) move(gesture, touch.clientX, touch.clientY);
+    }, passive);
     doc.addEventListener("touchend", () => { end(gesture); gesture = null; }, passive);
     doc.addEventListener("touchcancel", () => { end(gesture); gesture = null; }, passive);
     // 마우스는 데스크톱 확인용이다. 모바일 제스처 판정과 같은 규칙을 쓴다.
@@ -189,13 +177,7 @@
 
   for (const tab of tabs) tab.addEventListener("click", () => setIndex(Number(tab.dataset.page)));
   for (const frame of frames) frame.addEventListener("load", () => { const page = frame.closest(".pager-page"); if (page) page.classList.add("is-loaded"); attach(frame); });
-  let resizeFrame = 0;
-  function repaintAfterResize() {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => paint(0));
-  }
-  window.addEventListener("resize", repaintAfterResize);
-  window.addEventListener("orientationchange", repaintAfterResize);
+  window.addEventListener("resize", () => paint(0));
   window.CollabPager = { index: () => index, go: setIndex, back, attach: attachAll, resolveSwipe, watchMode, rememberOrientation };
   setIndex(0, { animate: false });
   attachAll();
