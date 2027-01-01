@@ -225,6 +225,33 @@
           "검수 결과를 정식 업데이트 판단에 사용합니다."
         ]
       },
+      {
+        title: "모바일 가로 스와이프 전환 검증",
+        status: "verifying",
+        items: [
+          "USPEER 화면에서 손가락을 따라 움직이고, 전환 기준에 못 미치면 원래 화면으로 돌아오는지 확인합니다.",
+          "IVE·KiiiKiii와 USPEER 사이를 양방향으로 오가며 페이지 폭과 빈 공간이 남지 않는지 확인합니다.",
+          "웹 미리보기 검수가 끝난 뒤에만 정식 업데이트 이력에 적습니다."
+        ]
+      },
+      {
+        title: "Android 1.0.1 재생 화면 QA",
+        status: "verifying",
+        items: [
+          "동결한 1.0.1-qa.4 APK는 다시 빌드하지 않고, 검수 결과만 기록합니다.",
+          "IVE·KiiiKiii·USPEER의 Contents·Shorts·Live·Fan Contents 재생과 회전·전체 화면·뒤로 가기를 확인합니다.",
+          "승인 전에는 정식 APK 교체·main 병합·운영 배포를 하지 않습니다."
+        ]
+      },
+      {
+        title: "TIME FOR US Chart & Awards 미리보기",
+        status: "verifying",
+        items: [
+          "원본 사이트의 수상 요약·연도별 기록·누적 그래프·뮤직비디오 순서 변경을 미리보기에서 확인합니다.",
+          "이 저장소는 원본 스냅샷만 읽으므로 Chart & Awards 데이터나 수집 주기를 바꾸지 않습니다.",
+          "운영 반영은 원본 저장소의 대표 승인 뒤에 합니다."
+        ]
+      },
     ],
     disclaimer: "IKAHIVE × TIME FOR US는 비영리 팬 아카이브입니다. 모든 영상과 미디어의 저작권은 각 기획사, 방송사, 원저작자에게 있습니다."
   };
