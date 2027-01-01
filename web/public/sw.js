@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20261230-v92";
+const CACHE = "ikahive-tfu-pwa-20261230-v93";
 const CORE = [
   "./",
   "./index.html",
@@ -20,7 +20,7 @@ const CORE = [
   "./embed-mode.js?v=pwa1",
   "./app.js?v=pwa24",
   "./install-app.js?v=pwa16",
-  "./dev-notes.js?v=pwa20",
+  "./dev-notes.js?v=pwa21",
   "./sync.js?v=pwa21",
   "./assets/chaena.webp",
   "./assets/daon.webp",

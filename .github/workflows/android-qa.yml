@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
+    # A developer-note-only publish must not rebuild the APK.
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'docs: publish developer notes')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
