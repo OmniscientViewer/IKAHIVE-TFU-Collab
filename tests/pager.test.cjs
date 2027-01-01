@@ -27,7 +27,7 @@ function stubElement(overrides = {}) {
 // pager.js는 브라우저 전용이므로 최소 DOM 스텁으로 로드해 판정 함수만 꺼내 쓴다.
 function loadPager() {
   const tabs = [0, 1].map(page => stubElement({ dataset: { page: String(page) } }));
-  const frames = [0, 1].map(() => ({ contentDocument: null, addEventListener() {} }));
+  const frames = [0, 1].map(() => ({ contentDocument: null, dataset: { src: "index.html?app=1&embed=1&site=ika" }, src: "", addEventListener() {}, removeAttribute() {}, closest: () => ({ classList: { add() {} } }) }));
   const track = stubElement();
   const indicator = { querySelectorAll: () => tabs };
   const window = {
@@ -42,6 +42,7 @@ function loadPager() {
       querySelectorAll: () => frames
     },
     performance: { now: () => 0 },
+    setTimeout: () => 0,
     requestAnimationFrame: () => 0
   });
   vm.runInContext(pagerJs, context);
@@ -49,7 +50,7 @@ function loadPager() {
 }
 
 test("셸은 두 아카이브를 각각 독립 문서로 띄운다", () => {
-  const pages = [...pagerHtml.matchAll(/<section class="pager-page" data-site="(ika|tfu)"[\s\S]*?<iframe[^>]*src="([^"]+)"/g)];
+  const pages = [...pagerHtml.matchAll(/<section class="pager-page" data-site="(ika|tfu)"[\s\S]*?<iframe[^>]*(?:src|data-src)="([^"]+)"/g)];
   assert.equal(pages.length, 2, "페이지는 두 개여야 합니다");
   assert.deepEqual(pages.map(page => page[1]), ["ika", "tfu"]);
   for (const [, site, src] of pages) {

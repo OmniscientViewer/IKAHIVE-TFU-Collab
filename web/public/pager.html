@@ -16,7 +16,9 @@
   .pager-track{display:flex;flex:1 1 auto;min-height:0;will-change:transform;transform:translate3d(0,0,0);transition:transform .34s cubic-bezier(.22,.61,.36,1)}
   .pager-track.is-dragging{transition:none}
   .pager-page{position:relative;flex:0 0 100%;min-width:0;height:100%;background:var(--bg)}
-  .pager-page iframe{display:block;width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
+  .pager-page iframe{position:relative;z-index:0;display:block;width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
+  .pager-placeholder{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:var(--bg);color:var(--quiet);font-size:13px;font-weight:750;letter-spacing:.08em}
+  .pager-page.is-loaded .pager-placeholder{display:none}
   .pager-indicator{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
   .pager-tab{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border:1px solid transparent;border-radius:999px;background:none;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,border-color .16s}
   .pager-tab:hover{color:var(--text)}
@@ -37,7 +39,8 @@
       <iframe title="IKAHIVE 아카이브 · IVE · KiiiKiii" src="index.html?app=1&amp;embed=1&amp;site=ika" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="same-origin"></iframe>
     </section>
     <section class="pager-page" data-site="tfu" aria-label="TIME FOR US 아카이브">
-      <iframe title="TIME FOR US 아카이브 · USPEER" src="index.html?app=1&amp;embed=1&amp;site=tfu" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="same-origin"></iframe>
+      <div class="pager-placeholder" aria-hidden="true"><span>TIME FOR US</span></div>
+      <iframe title="TIME FOR US 아카이브 · USPEER" data-src="index.html?app=1&amp;embed=1&amp;site=tfu" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="same-origin"></iframe>
     </section>
   </div>
   <nav class="pager-indicator" id="collab-indicator" role="tablist" aria-label="아카이브 페이지 선택">

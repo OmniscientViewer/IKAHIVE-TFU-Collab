@@ -34,8 +34,17 @@
     }
   }
 
+  function ensure(frame) {
+    if (!frame) return;
+    const src = frame.dataset.src;
+    if (!src || frame.src) return;
+    frame.src = src;
+    frame.removeAttribute("data-src");
+  }
+
   function setIndex(next, { animate = true } = {}) {
     index = Math.min(last, Math.max(0, Math.round(next)));
+    ensure(frames[index]);
     const still = !animate || reduced.matches;
     track.classList.toggle("is-dragging", still);
     paint(0);
@@ -136,20 +145,50 @@
   }
 
   // 뒤로 가기: 열린 재생·사진 화면을 먼저 닫고, 그다음 첫 페이지로 돌아간다.
+  function playerApi() {
+    const frame = frames[index];
+    try { return frame && frame.contentWindow && frame.contentWindow.CollabPlayer; } catch { return null; }
+  }
+
+  // 네이티브 셸은 재생 화면의 방향을 묻는다. 쇼츠는 세로, 나머지는 가로.
+  function watchMode() {
+    const player = playerApi();
+    try { return player && player.watchMode ? player.watchMode() : "auto-landscape"; } catch { return "auto-landscape"; }
+  }
+
+  function rememberOrientation(mode) {
+    const player = playerApi();
+    try { return player && player.rememberOrientation ? player.rememberOrientation(mode) : false; } catch { return false; }
+  }
+
   function back() {
     const frame = frames[index];
     let doc = null;
     try { doc = frame && frame.contentDocument; } catch { doc = null; }
     const dialog = doc && doc.querySelector("dialog[open]");
-    if (dialog) { dialog.close(); return true; }
+    if (dialog) {
+      const player = playerApi();
+      if (player && player.close) player.close(); else dialog.close();
+      return true;
+    }
     if (index !== 0) { setIndex(0); return true; }
     return false;
   }
 
   for (const tab of tabs) tab.addEventListener("click", () => setIndex(Number(tab.dataset.page)));
-  for (const frame of frames) frame.addEventListener("load", () => attach(frame));
+  for (const frame of frames) frame.addEventListener("load", () => { const page = frame.closest(".pager-page"); if (page) page.classList.add("is-loaded"); attach(frame); });
   window.addEventListener("resize", () => paint(0));
-  window.CollabPager = { index: () => index, go: setIndex, back, attach: attachAll, resolveSwipe };
+  window.CollabPager = { index: () => index, go: setIndex, back, attach: attachAll, resolveSwipe, watchMode, rememberOrientation };
   setIndex(0, { animate: false });
   attachAll();
+  // Warm the second archive only after the first page has settled, so startup
+  // parses one catalog and a first swipe still loads on demand.
+  let warmed = false;
+  const warm = () => { if (!warmed) { warmed = true; ensure(frames[1]); } };
+  const scheduleWarm = () => {
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2000 });
+    else warm();
+  };
+  if (frames[0]) frames[0].addEventListener("load", () => setTimeout(scheduleWarm, 3500), { once: true });
+  else setTimeout(scheduleWarm, 3500);
 })();

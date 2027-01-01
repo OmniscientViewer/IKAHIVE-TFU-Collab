@@ -580,6 +580,10 @@ if (typeof window !== "undefined") {
 }
 if (typeof document !== "undefined") {
   const boot = () => {
+    if (!window.ARCHIVE_PREVIEW) {
+      window.addEventListener("collab:archive", boot, { once: true });
+      return;
+    }
     syncListen();
     syncSchedule();
     // A tab left open must still notice a source update, not only when it is

@@ -36,14 +36,34 @@ android {
         }
     }
     buildTypes {
-        debug { applicationIdSuffix '.qa' }
+        debug {
+            applicationIdSuffix '.qa'
+            versionNameSuffix '-qa.4'
+            // QA and release render the same bundled shell; only the badge differs.
+            buildConfigField "boolean", "LOCAL_FIRST", "true"
+            buildConfigField "boolean", "QA_BUILD", "true"
+            buildConfigField "String", "BUILD_ID", "\"qa-1.0.1-5\""
+        }
         release {
             minifyEnabled false
+            buildConfigField "boolean", "LOCAL_FIRST", "true"
+            buildConfigField "boolean", "QA_BUILD", "false"
+            buildConfigField "String", "BUILD_ID", "\"release-1.0.1-2\""
             if (releaseStore) signingConfig signingConfigs.release
         }
+    }
+    buildFeatures { buildConfig true }
+}
+
+// QA installs over the previous QA build as an update, while the official
+// release keeps the published versionCode from defaultConfig.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.each { output -> output.versionCode.set(5) }
     }
 }
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
 }

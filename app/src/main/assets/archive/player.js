@@ -292,27 +292,115 @@ function stopAll(){
   activePreview=null;
 }
 
-/* ---------- watch screen ---------- */
+/* ---------- watch screen (IKAHIVE Android 1.0.4 structure) ---------- */
 let dialog=null,host=null,pushed=false,current=null,watchFrame=null,watchTimer=0,watchHandler=null;
+let watchTime=0,watchDuration=0,watchPlaying=false,watchPausedBySuspend=false;
+let watchSeekIntent=null,watchSeekTimer=0,watchLastDispatch=0,watchLastValue=null;
+let savedScroll=0,watchBound=false;
 
-function watchSrc(id,startAt){
-  const params=new URLSearchParams({autoplay:"1",playsinline:"1",rel:"0",modestbranding:"1",enablejsapi:"1",iv_load_policy:"3",cc_load_policy:"0",loop:"0"});
+/* IKAHIVE's application-owned seek: repeated inputs accumulate from the latest
+   intended target, the first dispatches immediately, the rest coalesce. */
+const SEEK_COALESCE_MS=150,SEEK_SETTLE_MS=1200,SEEK_MARGIN=0.4;
+const ORIENT_KEY="collab_watch_orientation_v1";
+
+function orientationStore(){try{return JSON.parse(localStorage.getItem(ORIENT_KEY)||"{}")}catch{return{}}}
+function orientationFor(id){return orientationStore()[id]||null}
+
+/* A portrait video (Shorts) asks the native shell to lock portrait; everything
+   else starts landscape and leaves fullscreen when the device returns upright. */
+function watchMode(){
+  // A Shorts video always opens fullscreen in its native portrait shape. A
+  // deliberate turn can still rotate it; the next open starts portrait again.
+  if(current&&current.shorts)return "auto-portrait";
+  const pref=current?orientationFor(current.id):null;
+  if(pref==="portrait"||pref==="landscape")return pref;
+  return "auto-landscape";
+}
+function notifyWatchMode(){try{if(window.CollabWatch)window.CollabWatch.postMessage(watchMode())}catch{}}
+function rememberOrientation(mode){
+  if(!current)return false;
+  try{
+    const all=orientationStore();
+    if(mode==="portrait"||mode==="landscape")all[current.id]=mode;else delete all[current.id];
+    localStorage.setItem(ORIENT_KEY,JSON.stringify(all));
+  }catch{}
+  notifyWatchMode();
+  return true;
+}
+
+/* Official controls and fullscreen for both shapes; Shorts loops in portrait. */
+function watchSrc(video,startAt){
+  const shorts=Boolean(video.shorts);
+  // Keep YouTube's own fullscreen control for both shapes. The native shell
+  // decides whether that fullscreen starts in landscape or portrait.
+  const params=new URLSearchParams({autoplay:"1",playsinline:"1",controls:"1",fs:"1",enablejsapi:"1"});
   if(location.origin)params.set("origin",location.origin);
   if(startAt>0)params.set("start",String(Math.floor(startAt)));
-  return YT_ORIGIN+"/embed/"+encodeURIComponent(id)+"?"+params.toString();
+  if(shorts){params.set("loop","1");params.set("playlist",video.id)}
+  return YT_ORIGIN+"/embed/"+encodeURIComponent(video.id)+"?"+params.toString();
 }
 function watchUrl(video){
   const direct=typeof video.url==="string"&&/^https:\/\//.test(video.url)?video.url:null;
   if(direct)return direct;
   return "https://www.youtube.com/"+(video.shorts?"shorts/":"watch?v=")+encodeURIComponent(video.id);
 }
+function posterUrl(video){
+  if(!video||!video.id)return "";
+  const custom=typeof video.thumbnail==="string"&&/^https:\/\//.test(video.thumbnail)?video.thumbnail:null;
+  return custom||"https://i.ytimg.com/vi/"+encodeURIComponent(video.id)+"/hqdefault.jpg";
+}
 
-function setWatchError(message,code){
+function seekWatchTo(seconds){
+  if(!watchFrame)return false;
+  const total=watchDuration>0?watchDuration:0;
+  const upper=total>0?Math.max(0,total-SEEK_MARGIN):Infinity;
+  const next=Math.min(upper,Math.max(0,Number(seconds)||0));
+  watchTime=next;
+  post(watchFrame,"seekTo",[next,true]);
+  return true;
+}
+function seekWatchBy(delta){
+  delta=Number(delta);
+  if(!watchFrame||!Number.isFinite(delta)||!delta)return null;
+  const now=Date.now(),base=watchTime;
+  if(watchSeekIntent&&(now-watchSeekIntent.at>SEEK_SETTLE_MS||Math.abs(base-watchSeekIntent.base)>2.5)){watchSeekIntent=null;watchLastValue=null}
+  const from=watchSeekIntent?watchSeekIntent.target:base;
+  const total=watchDuration>0?watchDuration:0;
+  const upper=total>0?Math.max(0,total-SEEK_MARGIN):Infinity;
+  const target=Math.min(upper,Math.max(0,from+delta));
+  watchSeekIntent={target,base,at:now};
+  const dispatch=()=>{
+    watchSeekTimer=0;
+    if(!watchSeekIntent)return;
+    const value=watchSeekIntent.target;
+    watchSeekIntent.at=Date.now();watchLastDispatch=watchSeekIntent.at;
+    if(watchLastValue!==null&&Math.abs(value-watchLastValue)<0.05)return;
+    watchLastValue=value;watchTime=value;
+    post(watchFrame,"seekTo",[value,true]);
+  };
+  if(now-watchLastDispatch>SEEK_COALESCE_MS)dispatch();
+  else{clearTimeout(watchSeekTimer);watchSeekTimer=setTimeout(dispatch,SEEK_COALESCE_MS-(now-watchLastDispatch))}
+  return target;
+}
+function bindWatchControls(){
+  if(watchBound||!dialog)return;
+  watchBound=true;
+  for(const btn of dialog.querySelectorAll("[data-watch-seek]")){
+    btn.addEventListener("click",()=>{seekWatchBy(Number(btn.dataset.watchSeek))});
+  }
+  const more=dialog.querySelector("#watch-more");
+  if(more)more.addEventListener("click",toggleDetails);
+}
+
+function setWatchError(message,code,options){
   const box=dialog.querySelector("#watch-error");
   const text=dialog.querySelector("#watch-error-text");
   text.textContent=message;
+  const opts=options||{};
   const open=dialog.querySelector("#watch-error-open");
-  open.hidden=!code||code===100;
+  const retry=dialog.querySelector("#watch-retry");
+  open.hidden=opts.open===false;
+  if(retry)retry.hidden=opts.retry===false;
   box.hidden=false;
 }
 function clearWatchError(){
@@ -320,7 +408,10 @@ function clearWatchError(){
 }
 function markWatchReady(){
   if(watchTimer){clearTimeout(watchTimer);watchTimer=0}
+  if(!dialog)return;
   dialog.classList.remove("is-loading");
+  dialog.classList.add("is-ready");
+  dialog.setAttribute("aria-busy","false");
 }
 function destroyWatchFrame(){
   if(watchHandler&&watchFrame){
@@ -329,14 +420,26 @@ function destroyWatchFrame(){
   }
   if(watchFrame){watchFrame.remove();watchFrame=null}
   if(watchTimer){clearTimeout(watchTimer);watchTimer=0}
+  if(dialog){
+    dialog.classList.remove("is-loading","is-ready");
+    dialog.setAttribute("aria-busy","false");
+  }
+  watchPlaying=false;
+  watchPausedBySuspend=false;
 }
 function mountWatchFrame(video,startAt){
   destroyWatchFrame();
   clearWatchError();
+  dialog.classList.remove("is-ready");
   dialog.classList.add("is-loading");
+  dialog.setAttribute("aria-busy","true");
+  watchTime=Math.max(0,startAt||0);
+  watchDuration=Number(video.duration)||0;
+  watchPlaying=false;
+  watchPausedBySuspend=false;
   const frame=document.createElement("iframe");
   frame.className="watch-frame";
-  frame.src=watchSrc(video.id,startAt||0);
+  frame.src=watchSrc(video,startAt||0);
   frame.title=video.title||"영상 재생";
   frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
   frame.allowFullscreen=true;
@@ -351,8 +454,23 @@ function mountWatchFrame(video,startAt){
     if(event.origin!==YT_ORIGIN&&event.origin!=="https://www.youtube.com")return;
     const info=readMessage(event.data);
     if(!info)return;
-    if(info.event==="onError"){markWatchReady();setWatchError(info.state===100?"영상을 찾을 수 없습니다. 삭제되었거나 비공개 상태입니다.":"이 영상은 외부 사이트에서 재생할 수 없습니다.",info.state);return}
+    if(info.duration>0)watchDuration=info.duration;
+    if(info.time!=null)watchTime=info.time;
+    if(info.event==="onError"){
+      markWatchReady();
+      watchPlaying=false;
+      const code=info.state;
+      if(code===2)setWatchError("영상 주소가 올바르지 않습니다.",code,{retry:false,open:false});
+      else if(code===5)setWatchError("이 기기에서 영상을 재생할 수 없습니다. 다시 시도해 주세요.",code,{retry:true,open:true});
+      else if(code===100)setWatchError("영상을 찾을 수 없습니다. 삭제되었거나 비공개 상태입니다.",code,{retry:false,open:true});
+      else if(code===101||code===150)setWatchError("영상 제공자가 외부 사이트 재생을 막았습니다. YouTube에서 시청해 주세요.",code,{retry:false,open:true});
+      else setWatchError("이 영상을 재생할 수 없습니다. 잠시 후 다시 시도해 주세요.",code,{retry:true,open:true});
+      return
+    }
+    if(info.state===STATE_PLAYING){watchPlaying=true;watchPausedBySuspend=false}
+    else if(info.state===STATE_PAUSED||info.state===STATE_ENDED){watchPlaying=false}
     if(info.state===STATE_PLAYING||info.time!=null||info.event==="onReady")markWatchReady();
+    if(info.state===STATE_ENDED)watchTime=watchDuration||watchTime;
   };
   host.append(frame);
   watchFrame=frame;
@@ -360,7 +478,7 @@ function mountWatchFrame(video,startAt){
   watchTimer=setTimeout(()=>{
     if(!dialog.classList.contains("is-loading"))return;
     markWatchReady();
-    setWatchError("영상 준비가 지연되고 있습니다. 잠시 후 다시 시도하거나 원문에서 시청하세요.",5);
+    setWatchError("네트워크 응답이 지연되고 있습니다. 연결을 확인한 뒤 다시 시도해 주세요.","timeout",{retry:true,open:true});
   },12000);
 }
 
@@ -373,80 +491,115 @@ function navigate(tag){
   if(navigator(tag.kind,tag.value)!==false)requestClose();
 }
 
-/* Original watch panel: title, date/time, keyword chips (group · members ·
-   channel · series), then the stored description with its own hashtags.
-   Collapsed view keeps four hashtag chips and four body lines behind one toggle. */
+/* 1.0.4 watch info: title, channel · date · duration, keyword chips, then one
+   description card holding the original hashtags and a 4-line preview. */
 function fillWatch(video){
   const shorts=Boolean(video.shorts);
   dialog.classList.toggle("is-shorts",shorts);
+  const poster=dialog.querySelector("#watch-poster");
+  if(poster){
+    const src=posterUrl(video);
+    poster.hidden=!src;
+    poster.onerror=()=>{poster.hidden=true};
+    if(src&&poster.getAttribute("src")!==src)poster.src=src;
+  }
   const split=meta.splitTitleHashtags(video.title||"");
   dialog.querySelector("#watch-title").textContent=split.title||video.title||"";
+
   const when=meta.stamp(video);
-  dialog.querySelector("#watch-date").textContent=when.date;
-  const timeNode=dialog.querySelector("#watch-time");
-  timeNode.textContent=when.time;
-  timeNode.hidden=!when.time;
+  const channel=video.channel||video.group||"";
+  const chNode=dialog.querySelector("#watch-channel");
+  const dateNode=dialog.querySelector("#watch-date");
+  const metaDot=dialog.querySelector("#watch-meta-dot");
+  const lenDot=dialog.querySelector("#watch-length-dot");
+  const lenNode=dialog.querySelector("#watch-length");
+  chNode.textContent=channel;
+  dateNode.textContent=when.date||"";
+  const length=video.duration>0?clock(video.duration):"";
+  lenNode.textContent=length;
+  if(metaDot)metaDot.hidden=!(channel&&dateNode.textContent);
+  if(lenDot)lenDot.hidden=!(length&&(channel||dateNode.textContent));
+  chNode.hidden=!channel;
+  dateNode.hidden=!dateNode.textContent;
+  lenNode.hidden=!length;
+
   const tags=dialog.querySelector("#watch-tags");
   tags.replaceChildren();
-  for(const tag of meta.playerTags(video)){
+  const seen=new Set();
+  const add=(label,kind,color)=>{
+    const key=String(label||"").trim().toLowerCase();
+    if(!key||seen.has(key))return;
+    seen.add(key);
     const chip=document.createElement("button");
     chip.type="button";
-    chip.className="watch-tag";
-    chip.dataset.kind=tag.kind;
-    chip.textContent=tag.label;
-    if(tag.kind==="member")chip.style.setProperty("--tag-accent",meta.signatureColor(tag.value));
-    chip.addEventListener("click",event=>{event.preventDefault();navigate(tag)});
+    chip.className="watch-keyword";
+    chip.dataset.kind=kind;
+    chip.style.setProperty("--tag-accent",color||"#9aa3c7");
+    const text=document.createElement("span");
+    text.className="watch-keyword-label";
+    text.textContent=label;
+    chip.append(text);
+    chip.addEventListener("click",event=>{event.preventDefault();navigate({kind,value:label})});
     tags.append(chip);
+  };
+  for(const tag of meta.playerTags(video)){
+    add(tag.label,tag.kind,tag.kind==="member"?meta.signatureColor(tag.value):null);
   }
+  for(const tag of split.tags)add(tag,"other",null);
   tags.hidden=!tags.childNodes.length;
+
   const text=meta.description(video);
   const hashtags=[...new Set([...meta.originalHashtags(video),...split.tags])];
   const tagOnly=meta.descriptionTagOnly(text,hashtags);
-  const desc=dialog.querySelector("#watch-desc");
-  desc.textContent=tagOnly.body;
-  desc.hidden=!tagOnly.body;
-  dialog.querySelector("#watch-note").hidden=!tagOnly.note;
   const hash=dialog.querySelector("#watch-hash");
   hash.replaceChildren();
-  for(const tag of hashtags){
+  hashtags.forEach((tag,index)=>{
     const chip=document.createElement("span");
+    chip.className="watch-source-hashtag";
     chip.textContent=tag;
     chip.title=tag;
+    if(index>=meta.HASHTAG_PREVIEW_LIMIT)chip.dataset.overflow="true";
     hash.append(chip);
-  }
-  hash.hidden=!hashtags.length;
-  dialog.querySelector("#watch-details").hidden=!tagOnly.body&&!hashtags.length&&!tagOnly.note;
-  resetDetails(hashtags.length);
-  const length=dialog.querySelector("#watch-length");
-  length.textContent=clock(video.duration||0);
-  length.hidden=!(video.duration>0);
-  const src=dialog.querySelector("#watch-source");
-  src.href=watchUrl(video);
-  src.setAttribute("aria-label","YouTube 원문 열기");
-  src.title="YouTube 원문 열기";
-}
-
-function resetDetails(hashCount){
-  const box=dialog.querySelector("#watch-details");
-  const more=dialog.querySelector("#watch-more");
-  box.classList.add("is-clamped");
-  more.hidden=true;
-  more.setAttribute("aria-expanded","false");
-  more.textContent="…더보기";
-  requestAnimationFrame(()=>{
-    const desc=dialog.querySelector("#watch-desc");
-    const clipped=!desc.hidden&&desc.scrollHeight>desc.clientHeight+1;
-    more.hidden=!(clipped||(hashCount||0)>meta.HASHTAG_PREVIEW_LIMIT);
   });
+  hash.hidden=!hashtags.length;
+
+  const body=tagOnly.body||"";
+  const preview=dialog.querySelector("#watch-desc");
+  const full=dialog.querySelector("#watch-desc-full");
+  const note=dialog.querySelector("#watch-note");
+  preview.textContent=body;
+  preview.hidden=!body;
+  full.textContent=body;
+  full.hidden=true;
+  note.hidden=!tagOnly.note;
+
+  const card=dialog.querySelector("#watch-details");
+  const head=dialog.querySelector(".description-head");
+  const more=dialog.querySelector("#watch-more");
+  card.classList.remove("is-expanded");
+  const long=body.length>90||body.includes("\n")||/https?:\/\//.test(body);
+  const expandable=long||hashtags.length>meta.HASHTAG_PREVIEW_LIMIT;
+  more.hidden=!expandable;
+  more.setAttribute("aria-expanded","false");
+  more.setAttribute("aria-label","설명 더보기");
+  if(head)head.hidden=!hashtags.length&&!expandable;
+  card.hidden=!body&&!hashtags.length&&!tagOnly.note;
+
+  const src=dialog.querySelector("#watch-error-open");
+  if(src)src.href=watchUrl(video);
 }
 
 function toggleDetails(){
-  const box=dialog.querySelector("#watch-details");
+  const card=dialog.querySelector("#watch-details");
   const more=dialog.querySelector("#watch-more");
-  const open=box.classList.contains("is-clamped");
-  box.classList.toggle("is-clamped",!open);
+  const preview=dialog.querySelector("#watch-desc");
+  const full=dialog.querySelector("#watch-desc-full");
+  const open=!card.classList.contains("is-expanded");
+  card.classList.toggle("is-expanded",open);
   more.setAttribute("aria-expanded",String(open));
-  more.textContent=open?"접기":"…더보기";
+  more.setAttribute("aria-label",open?"설명 접기":"설명 더보기");
+  preview.hidden=open;
+  full.hidden=!open;
 }
 
 function doClose(){
@@ -455,6 +608,9 @@ function doClose(){
   current=null;
   if(dialog.open)dialog.close();
   document.body.classList.remove("watch-open");
+  // Return the reader to the exact list position they left, like the original app.
+  const y=savedScroll;
+  requestAnimationFrame(()=>{if(!dialog.open)window.scrollTo(0,y)});
 }
 function requestClose(){
   if(pushed){pushed=false;history.back()}
@@ -463,19 +619,44 @@ function requestClose(){
 
 function open(video,startAt){
   if(!dialog||!video||video.tab==="notice"||!video.id)return false;
+  if(dialog.open&&current&&current.id===video.id)return true;
   const handoff=activePreview&&activePreview.id===video.id?activePreview.time:0;
   stopAll();
   current=video;
+  if(!dialog.open)savedScroll=window.scrollY||0;
   fillWatch(video);
-  mountWatchFrame(video,(startAt||0)>0?startAt:handoff);
+  // Enter the sheet before creating the iframe so the tap response is immediate.
   if(!dialog.open){
     document.body.classList.add("watch-open");
     dialog.showModal();
+    dialog.focus({preventScroll:true});
     pushed=true;
     try{history.pushState({collabWatch:video.id},"","#watch")}catch{pushed=false}
   }
-  const closeBtn=dialog.querySelector("#watch-close");
-  if(closeBtn)closeBtn.focus({preventScroll:true});
+  mountWatchFrame(video,(startAt||0)>0?startAt:handoff);
+  bindWatchControls();
+  notifyWatchMode();
+  return true;
+}
+
+function suspend(){
+  if(watchFrame){
+    try{post(watchFrame,"pauseVideo")}catch{}
+    if(watchPlaying)watchPausedBySuspend=true;
+    watchPlaying=false;
+  }
+  stopAll();
+}
+function resume(){
+  if(watchFrame&&watchPausedBySuspend){
+    try{post(watchFrame,"playVideo")}catch{}
+    watchPlaying=true;
+  }
+  watchPausedBySuspend=false;
+}
+function capturePlayback(){
+  if(!current||!watchFrame)return false;
+  try{localStorage.setItem("collab_watch_position_v1",JSON.stringify({id:current.id,time:Math.floor(watchTime||0),at:Date.now()}))}catch{}
   return true;
 }
 
@@ -484,7 +665,6 @@ function init(){
   if(!dialog)return;
   host=dialog.querySelector("#watch-host");
   dialog.querySelector("#watch-close").addEventListener("click",requestClose);
-  dialog.querySelector("#watch-more").addEventListener("click",toggleDetails);
   dialog.querySelector("#watch-retry").addEventListener("click",()=>{
     if(current)mountWatchFrame(current,0);
   });
@@ -496,14 +676,16 @@ function init(){
   });
   window.addEventListener("popstate",()=>{if(dialog.open){pushed=false;doClose()}});
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)stopAll();
-    else refreshBadges();
+    if(document.hidden)suspend();
+    else{resume();refreshBadges()}
   });
   window.addEventListener("online",refreshBadges);
+  bindWatchControls();
 }
 
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
+if(window.__collabFirstOpen){const first=window.__collabFirstOpen;delete window.__collabFirstOpen;setTimeout(()=>open(first),0)}
 
 window.CollabPlayer={
   attachPreview:attachPreview,
@@ -515,6 +697,13 @@ window.CollabPlayer={
   refreshBadges:refreshBadges,
   isNewUpload:isNewUpload,
   canPreview:hoverCapable,
-  watchUrl:watchUrl
+  watchUrl:watchUrl,
+  seekBy:seekWatchBy,
+  seekTo:seekWatchTo,
+  watchMode:watchMode,
+  rememberOrientation:rememberOrientation,
+  capturePlayback:capturePlayback,
+  suspend:suspend,
+  resume:resume
 };
 })();
