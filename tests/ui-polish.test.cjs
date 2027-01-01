@@ -79,5 +79,5 @@ test("qa.4 is versionCode 5 and keeps the release lane untouched", () => {
   assert.match(gradle, /versionNameSuffix '-qa\.4'/);
   assert.match(gradle, /BUILD_ID", "\\"qa-1\.0\.1-5\\""/);
   assert.match(gradle, /output\.versionCode\.set\(5\)/);
-  assert.match(gradle, /BUILD_ID", "\\"release-1\.0\.1-2\\""/);
+  assert.match(gradle, /BUILD_ID", "\\"release-1\.0\.2-6\\""/);
 });
