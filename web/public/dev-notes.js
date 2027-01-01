@@ -11,10 +11,37 @@
   };
 
   const NOTES = {
-    version: "1.8.0",
-    updated: "2027-01-02",
+    version: "1.8.1",
+    updated: "2027-01-01",
     summary: "IKAHIVE와 TIME FOR US의 검증된 스냅샷만 읽어 표시하며, 별도 수집기를 두지 않습니다.",
     releases: [
+{
+      "version": "1.8.1",
+      "date": "2027.01.01",
+      "title": "Collab Android 1.0.2 QA 준비",
+      "items": [
+            {
+                  "label": "QA 빌드",
+                  "text": "최신 IKAHIVE·TIME FOR US 스냅샷과 모바일 스와이프·회전 보정을 담은 1.0.2-qa.4 APK를 준비했습니다. 정식 1.0.1은 그대로 유지합니다."
+            },
+            {
+                  "label": "신규 서명",
+                  "text": "정식 후보는 기존 키를 재사용하지 않고 새 2027 릴리스 키로 서명했습니다. 기존 설치자는 정식 전환 시 앱을 삭제한 뒤 새 APK를 설치해야 합니다."
+            },
+            {
+                  "label": "검증",
+                  "text": "정적 테스트 147개와 APK 패키지·서명·해시 검증을 통과했습니다. 실제 기기에서 IVE·KiiiKiii·USPEER의 Contents·Shorts·Live·Fan Contents 재생을 확인해야 합니다."
+            },
+            {
+                  "label": "보류",
+                  "text": "대표의 실기기 검수와 승인 전까지 정식 APK 교체·main 병합·운영 배포를 하지 않습니다."
+            },
+            {
+                  "label": "플랫폼 상태",
+                  "text": "IKAHIVE Web 1.1.1 유지, TIME FOR US Web Chart & Awards 운영 반영, Collab Web 스와이프 보정 배포, IKAHIVE Android 1.0.4 유지, Collab Android 1.0.1 정식 유지입니다."
+            }
+      ]
+},
 {
       "version": "1.8.0",
       "date": "2027.01.02",

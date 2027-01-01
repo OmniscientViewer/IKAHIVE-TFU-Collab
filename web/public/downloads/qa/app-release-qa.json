@@ -1,0 +1,14 @@
+{
+  "version": "1.0.2-qa.4",
+  "version_code": 5,
+  "build_id": "qa-1.0.2-5",
+  "package": "kr.ikahive.collab.qa",
+  "base_version": "1.0.2",
+  "released_at": "2027-01-01",
+  "size_bytes": 9020465,
+  "sha256": "dd5c1856bff192424d02dada54e17805f00d5cdf53d0ccda1e59f3d9ef2d2152",
+  "cert_sha256": "6a81b6266702ab65eeaefdac76942393175102e700a28908e1bf931329ffe637",
+  "url": "/downloads/qa/IKAHIVE-TFU-Collab-Android-1.0.2-qa.4.apk",
+  "min_android": "8.0 (API 26)",
+  "note_ko": "실기기 검수용 QA 빌드입니다. 정식 1.0.1은 유지되며, 대표 승인 전 정식 배포·main 병합을 하지 않습니다. 기존 QA 1.0.1-qa.4 위에 덮어 설치할 수 있습니다."
+}

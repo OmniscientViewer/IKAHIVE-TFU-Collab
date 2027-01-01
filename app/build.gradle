@@ -42,7 +42,7 @@ android {
             // QA and release render the same bundled shell; only the badge differs.
             buildConfigField "boolean", "LOCAL_FIRST", "true"
             buildConfigField "boolean", "QA_BUILD", "true"
-            buildConfigField "String", "BUILD_ID", "\"qa-1.0.1-5\""
+            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-5\""
         }
         release {
             minifyEnabled false
@@ -59,7 +59,10 @@ android {
 // release keeps the published versionCode from defaultConfig.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.outputs.each { output -> output.versionCode.set(5) }
+        variant.outputs.each { output ->
+            output.versionCode.set(5)
+            output.versionName.set("1.0.2-qa.4")
+        }
     }
 }
 
