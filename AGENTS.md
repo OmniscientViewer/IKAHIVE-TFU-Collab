@@ -27,6 +27,7 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 
 ## 규칙
 
+- Android 개발은 2027-01-02에 종료했다. 앱 전용 저장소 4개는 삭제되어 `OmniscientViewer`에는 웹 3개(`IKAHIVE-Web`, `TIME-FOR-US-Web`, `USPEER-Web`)와 이 저장소, 사진 프리뷰(`IKAHIVE-Moments`)만 남았다. 이 저장소의 Android 전용 Actions 실행 33건과 APK·QA Artifact 26개도 같은 날 삭제했다. 웹 콘텐츠·수집 데이터·웹 워크플로 실행 기록은 삭제하지 않는다.
 - 운영 주소는 `https://ikahive-timeforus.vercel.app`, Vercel Root Directory는 `web`이다. 둘 다 바꾸지 않는다.
 - 콘텐츠 데이터는 원본 스냅샷에서만 온다. 이 저장소에서 행을 손으로 만들지 않는다.
 - 분류(`tab`·`bucket`·`group`·`members`)는 원본 규칙을 그대로 쓴다. 화면에서 다시 분류하지 않는다.
