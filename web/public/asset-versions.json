@@ -3,6 +3,10 @@
     "token": "pwa32",
     "sha256": "eb6e27519505c0bb6caf23cdfb1e7759b64e3b06a7f3a641db555fdf781eca23"
   },
+  "archive-shards.js": {
+    "token": "pwa1",
+    "sha256": "39f8cdb116cea1a4e6fb75f3fed055f550e7e8b61f3a6122dd4f8ea1e1648d04"
+  },
   "thumb-availability.js": {
     "token": "pwa15",
     "sha256": "1ec9ddabfc7b6eca19bf906dc3809453978480d91771e366ecceb1a5e45e5c87"
@@ -36,8 +40,8 @@
     "sha256": "3e06569432c4d51eca0c1e1fc1cec282043e29bae21fd5d28ac8462ef8e8457d"
   },
   "app.js": {
-    "token": "pwa25",
-    "sha256": "f2ef9ee99544a4c354b6cdbd84d2027a15f9618fea8d809715998c0c15d641f8"
+    "token": "pwa26",
+    "sha256": "7b92c5d91a9c15c5b6b1fad4965b0ab0712e7a63822f684b6ccdd7eff6ecdd4a"
   },
   "dev-notes.js": {
     "token": "pwa24",

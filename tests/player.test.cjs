@@ -130,7 +130,7 @@ test("썸네일 중앙 오버레이는 사라지고 카드는 사이트 재생�
   assert.match(app, /if\(e\.metaKey\|\|e\.ctrlKey\|\|e\.shiftKey\|\|e\.altKey\|\|e\.button!==0\)return;/, "새 탭 열기는 유지");
   assert.match(app, /e\.preventDefault\(\);\s*player\.open\(v\);/);
   assert.match(app, /if\(!notice\)\{[\s\S]*?player\.attachPreview/);
-  assert.match(app, /function renderGrid\(\)\{\s*if\(!data\)return;\s*const grid=\$\("#content-grid"\);player\.stopAll\(\);/);
+  assert.match(app, /function renderGrid\(\)\{\s*if\(!data\)return;[\s\S]{0,900}?const grid=\$\("#content-grid"\);player\.stopAll\(\);/);
 });
 
 test("NEW 배지는 분류 아이콘 바로 오른쪽에 붙고 스펙 색상을 쓴다", () => {

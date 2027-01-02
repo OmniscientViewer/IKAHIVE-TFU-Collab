@@ -357,8 +357,22 @@ function saveFirstPaint(rows){
 }
 window.addEventListener("pagehide",flushFirstPaint);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushFirstPaint()});
+function gridSignature(){
+  if(!data)return "";
+  const list=archive.filter(data[state.site],state);
+  const range=pageWindow(list.length,state.page,archive.pageSizeFor(state.tab));
+  return state.site+"|"+state.tab+"|"+range.page+"|"+list.length+"|"+list.slice(range.start,range.end).map(v=>v.id).join(",");
+}
+let drawnSignature="";
 function renderGrid(){
   if(!data)return;
+  // The visible tab is the only data the drawer insists on. A search or a
+  // site-wide filter reads every tab, so those ask for the whole archive.
+  if(window.CollabArchive){
+    const siteWide=Boolean(state.search)||state.year!=="All"||state.channel!=="All"||state.group!=="ALL"||state.member!=="ALL"||state.category!=="All";
+    if(siteWide)window.CollabArchive.ensureSite(state.site).catch(()=>{});
+    else window.CollabArchive.ensure(state.site,state.tab).catch(()=>{});
+  }
   const grid=$("#content-grid");player.stopAll();grid.replaceChildren();player.refreshBadges();
   grid.removeAttribute("aria-busy");
   grid.className="video-grid"+(state.tab==="shorts"?" shorts-grid":"");
@@ -371,8 +385,9 @@ function renderGrid(){
   const range=pageWindow(list.length,state.page,archive.pageSizeFor(state.tab));state.page=range.page;
   if(!list.length){
     const box=el("div","empty");box.append(el("strong","","선택한 조건에 맞는 콘텐츠가 없습니다."),el("p","","다른 멤버나 분류를 선택하거나 검색어를 지워 보세요."));grid.append(box);
-  }else{const pageRows=list.slice(range.start,range.end);pageRows.forEach(v=>grid.append(card(v)));renderPager(list.length,range);saveFirstPaint(pageRows);return}
+  }else{const pageRows=list.slice(range.start,range.end);pageRows.forEach(v=>grid.append(card(v)));renderPager(list.length,range);saveFirstPaint(pageRows);drawnSignature=gridSignature();return}
   renderPager(list.length,range);
+  drawnSignature=gridSignature();
 }
 function renderNavAndGrid(){nav();renderGrid()}
 // The footer must not claim a fixed date: the snapshot moves with every source
@@ -389,10 +404,19 @@ function footerStatus(){
 function render(){if(!data)return;document.body.dataset.site=state.site;if(boot.locked){document.documentElement.dataset.embed="1";document.querySelectorAll(".brand-switch [data-site]").forEach(b=>{b.hidden=b.dataset.site!==state.site});const sep=document.querySelector(".brand-sep");if(sep)sep.hidden=true}$("#brand-subtitle").textContent=state.site==="ika"?"IVE · KiiiKiii":"USPEER";$("#footer-brand").textContent=state.site==="ika"?"IKAHIVE":"TIME FOR US";$("#footer-status").textContent=footerStatus();document.querySelectorAll("[data-site]").forEach(b=>{if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",String(b.dataset.site===state.site))});hero();members();nav();renderGrid();}
 document.querySelectorAll(".brand-switch button").forEach(b=>b.addEventListener("click",()=>{
   if(boot.locked)return;Object.assign(state,{site:b.dataset.site,group:b.dataset.site==="tfu"?"USPEER":"ALL",member:"ALL",tab:"contents",category:"All",search:"",sort:"latest",page:1});resetFilters();saveBrand();$("#search").value="";$("#sort").value="latest";$("#clear-search").hidden=true;render()}));
-let searchTimer=0;$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;clearTimeout(searchTimer);searchTimer=setTimeout(renderGrid,120)});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
+let searchTimer=0;$("#search").addEventListener("input",e=>{state.search=e.target.value;state.page=1;state.awardPage=1;$("#clear-search").hidden=!e.target.value;if(window.CollabArchive)window.CollabArchive.ensureSite(state.site).catch(()=>{});clearTimeout(searchTimer);searchTimer=setTimeout(renderGrid,120)});$("#clear-search").addEventListener("click",()=>{$("#search").value="";state.search="";state.page=1;state.awardPage=1;$("#clear-search").hidden=true;renderGrid();$("#search").focus()});$("#sort").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;renderGrid()});window.CollabThumbs={invalidate(ids){let touched=false;for(const id of ids||[]){if(id in thumbStore){delete thumbStore[id];touched=true}thumbSession.delete(id)}if(touched)thumbSave()}};
+// A chunk that lands off-screen must not rebuild the grid: the visible page is
+// compared with what is on screen and repainted only when it really moved.
+document.addEventListener("collab:rows",()=>{if(!data)return;const next=gridSignature();if(next===drawnSignature)return;const y=window.scrollY;renderGrid();window.scrollTo(0,y)});
 window.addEventListener("collab:sync",()=>{$("#footer-status").textContent=footerStatus()});window.addEventListener("collab:data",event=>{const y=window.scrollY;if(event.detail&&event.detail.thumbs)window.CollabThumbs.invalidate(event.detail.thumbs);render();player.refreshBadges();window.scrollTo(0,y)});
-if(data)render();
-else window.addEventListener("collab:archive",()=>{data=window.ARCHIVE_PREVIEW;render();player.refreshBadges();},{once:true});
+const firstRender=()=>{data=window.ARCHIVE_PREVIEW||data;render();player.refreshBadges()};
+if(window.CollabArchive){
+  // Only one chunk has to arrive before the first rows are drawn; the rest of
+  // the archive catches up while the browser is idle.
+  window.CollabArchive.hint(state.site,state.tab);
+  window.CollabArchive.ready().then(firstRender);
+}else if(data)firstRender();
+else window.addEventListener("collab:archive",firstRender,{once:true});
 
 
 // Website asset cache, without an installation prompt.

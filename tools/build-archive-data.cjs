@@ -62,6 +62,43 @@ data.meta = Object.assign({}, data.meta, {
 const withDesc = rows => rows.filter(row => row.desc).length;
 console.log(`ika descriptions ${withDesc(ikaRows)}/${ikaRows.length}, tfu ${withDesc(tfuRows)}/${tfuRows.length}`);
 
+// The browser no longer downloads one 13 MB file before it can draw the first
+// row. Each site and tab is written as its own chunked file, named by the
+// content hash so a cached copy can never be served for newer data; the index
+// that names them is the only mutable part.
+const CHUNK_ROWS = 1200;
+const archiveDir = path.join(web, "archive");
+function writeShards(data, version) {
+  fs.mkdirSync(archiveDir, { recursive: true });
+  for (const file of fs.readdirSync(archiveDir)) {
+    if (/\.json$/.test(file) && file !== "index.json") fs.rmSync(path.join(archiveDir, file), { force: true });
+  }
+  const sites = {};
+  for (const brand of ["ika", "tfu"]) {
+    const rows = data[brand] || [];
+    const byTab = new Map();
+    for (const row of rows) {
+      if (!byTab.has(row.tab)) byTab.set(row.tab, []);
+      byTab.get(row.tab).push(row);
+    }
+    const chunks = [];
+    const counts = {};
+    for (const [tab, tabRows] of byTab) {
+      counts[tab] = tabRows.length;
+      for (let at = 0, index = 0; at < tabRows.length; at += CHUNK_ROWS, index += 1) {
+        const slice = tabRows.slice(at, at + CHUNK_ROWS);
+        const name = `${brand}-${tab}-${index}.${version}.json`;
+        fs.writeFileSync(path.join(archiveDir, name), JSON.stringify(slice));
+        chunks.push({ site: brand, tab, index, file: `archive/${name}`, rows: slice.length });
+      }
+    }
+    sites[brand] = { counts, chunks };
+  }
+  const index = { version, chunkRows: CHUNK_ROWS, meta: data.meta, sites };
+  fs.writeFileSync(path.join(archiveDir, "index.json"), JSON.stringify(index));
+  console.log(`archive chunks ${Object.values(sites).reduce((sum, site) => sum + site.chunks.length, 0)} files for ${version}`);
+}
+
 const out = path.join(web, "data.js");
 const serialized = "window.ARCHIVE_PREVIEW=" + JSON.stringify(data) + ";";
 const previous = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "";
@@ -70,8 +107,9 @@ fs.writeFileSync(out, serialized);
 // A new catalog must not sit behind the service worker's old data.js entry.
 // The content hash becomes the cache-busting token in both the page and the
 // worker, and the precache name advances so the old copy is dropped on activate.
+const hash = require("crypto").createHash("sha1").update(serialized).digest("hex").slice(0, 10);
+writeShards(data, hash);
 if (serialized !== previous) {
-  const hash = require("crypto").createHash("sha1").update(serialized).digest("hex").slice(0, 10);
   const token = "data.js?v=" + hash;
   for (const file of ["index.html", "sw.js"]) {
     const filePath = path.join(web, file);
