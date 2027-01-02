@@ -47,10 +47,13 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=app/build/outputs/apk/debug/app-debug.apk
           OUT=dist/recovery-qa
-          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.7-recovery.apk
+          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.8-standalone.apk
           mkdir -p "$OUT"
           BADGING=$("$BT/aapt" dump badging "$APK")
-          grep -F "package: name='kr.ikahive.collab.qa' versionCode='8' versionName='1.0.2-qa.7-recovery'" <<< "$BADGING"
+          grep -F "package: name='kr.ikahive.collab.qa.recovery' versionCode='9' versionName='1.0.2-qa.8-standalone'" <<< "$BADGING"
+          grep -F "application-label:'IKAHIVE × TIME FOR US QA Recovery'" <<< "$BADGING"
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$OUT/manifest.txt"
+          if grep -E 'android:testOnly.*0xffffffff' "$OUT/manifest.txt"; then echo "Refusing testOnly APK"; exit 1; fi
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$OUT/signature.txt"
           CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$OUT/signature.txt")
           [[ "$CERT" =~ ^[0-9a-fA-F]{64}$ ]]
@@ -63,13 +66,49 @@ jobs:
           const crypto = require('node:crypto');
           const file = path.join(process.env.APK_OUT, process.env.APK_NAME);
           const data = fs.readFileSync(file);
-          const info = {version:'1.0.2-qa.7-recovery',version_code:8,package:'kr.ikahive.collab.qa',build_id:'qa-1.0.2-8-recovery',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Existing QA may require uninstall if the signing certificates differ.'};
+          const info = {version:'1.0.2-qa.8-standalone',version_code:9,package:'kr.ikahive.collab.qa.recovery',build_id:'qa-1.0.2-9-standalone',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Distinct package coexists with published and prior QA apps; no uninstall needed for signature conflicts with those packages.'};
           fs.writeFileSync(path.join(process.env.APK_OUT,'app-release-qa-recovery.json'),JSON.stringify(info,null,2)+'\n');
           console.log(JSON.stringify(info));
           NODE
       - uses: actions/upload-artifact@v4
         with:
-          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.7-recovery
+          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.8-standalone
           path: dist/recovery-qa/*
           if-no-files-found: error
           retention-days: 14
+      - name: Verify side-by-side installation on Android 15 emulator
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "::warning::No KVM device; emulator test not available on this runner."
+            exit 0
+          fi
+          sudo chmod a+rw /dev/kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDK" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name collab-install-smoke --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd collab-install-smoke -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/collab-emulator.log" 2>&1 &
+          EMU_PID=$!
+          trap 'kill "$EMU_PID" 2>/dev/null || true' EXIT
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          timeout 180 "$ADB" wait-for-device
+          for attempt in $(seq 1 90); do
+            if [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          "$ADB" shell input keyevent 82
+          RELEASE_APK="web/public$(node -p 'require("./web/public/app-release.json").url')"
+          PRIOR_QA_APK="web/public$(node -p 'require("./web/public/downloads/qa/app-release-qa.json").url')"
+          "$ADB" install "$RELEASE_APK"
+          "$ADB" install -t "$PRIOR_QA_APK"
+          "$ADB" install "dist/recovery-qa/IKAHIVE-TFU-Collab-Android-1.0.2-qa.8-standalone.apk"
+          for package in kr.ikahive.collab kr.ikahive.collab.qa kr.ikahive.collab.qa.recovery; do
+            "$ADB" shell pm path "$package" | grep '^package:'
+          done
+          "$ADB" shell am start -W -n kr.ikahive.collab.qa.recovery/kr.ikahive.collab.MainActivity
+          sleep 5
+          "$ADB" shell pidof kr.ikahive.collab.qa.recovery
+          echo 'PASS: Android 15 emulator installed all three distinct packages and launched standalone recovery QA.'

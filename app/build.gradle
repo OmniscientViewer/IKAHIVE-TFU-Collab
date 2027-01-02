@@ -37,12 +37,12 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.qa'
-            versionNameSuffix '-qa.7-recovery'
+            applicationIdSuffix '.qa.recovery'
+            versionNameSuffix '-qa.8-standalone'
             // QA and release render the same bundled shell; only the badge differs.
             buildConfigField "boolean", "LOCAL_FIRST", "true"
             buildConfigField "boolean", "QA_BUILD", "true"
-            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-8-recovery\""
+            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-9-standalone\""
         }
         release {
             minifyEnabled false
@@ -55,13 +55,13 @@ android {
     buildFeatures { buildConfig true }
 }
 
-// Recovery QA uses a distinct version. Updating an existing QA installation
-// also requires its signing certificate to match. Release stays unchanged.
+// Standalone recovery QA has its own application ID, so it can coexist with
+// the official app and the older .qa package even if signing keys differ.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(8)
-            output.versionName.set("1.0.2-qa.7-recovery")
+            output.versionCode.set(9)
+            output.versionName.set("1.0.2-qa.8-standalone")
         }
     }
 }
