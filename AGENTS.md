@@ -41,6 +41,7 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - 페이지 전환 제스처는 셸이 iframe 문서(same-origin)에 직접 리스너를 달아 판정한다. 열린 dialog, 입력 요소, 가로 스크롤 컨테이너 위에서 시작한 손짓은 넘기지 않고, 판정 규칙은 `tests/pager.test.cjs`가 잡는다.
 - 원본의 상시 수집은 두 갈래다: IKAHIVE는 `scripts/fan_feed_sweep.py`(크루 피드 전체를 매 틱 무료로 읽어 검증 큐에 넣음) + 팬 정책 드레인, TIME FOR US는 `collect()` 안의 `rss_sweep`(등록 채널 전체 피드) + 큐 해소 배치. 둘 다 새 채널·새 업로드를 회전을 기다리지 않고 잡는다.
 - GitHub 무료 러너의 cron은 5분 예약을 지키지 못한다. 실측 유효 주기는 IKAHIVE 약 35분, TIME FOR US 약 41분이며, 그래서 공식 공개 반영 중앙값이 9분(IKAHIVE)·22분(TIME FOR US)으로 벌어진다. 5분 목표는 WebSub 경로로만 달성된다.
+- `data.js`(13.4 MB, 전송 2.5 MB)는 `web/vercel.json`에서 `public, max-age=31536000, immutable`로 내려간다. 토큰이 파일 내용 sha1이라 내용이 바뀌면 URL도 바뀐다. 손으로 올리는 `pwa*` 토큰 자산에는 이 규칙을 적용하지 않는다(`tests/archive-cache.test.cjs`).
 - `web/public`의 스크립트·스타일을 수정하면 `node tools/stamp-assets.cjs`를 실행해 토큰을 올린다. 토큰이 그대로면 설치된 PWA가 서비스 워커 캐시의 이전 파일을 계속 쓴다. `tests/asset-versions.test.cjs`가 누락을 잡는다.
 - `data.js`는 `async`로 내려 첫 페인트를 막지 않는다. `first-paint.js`가 `localStorage`의 `collab.firstpage.v2`(마지막 성공 첫 페이지 HTML·행)를 먼저 복원하고, 데이터가 준비되면 `app.js`가 전체 화면으로 교체한다. 캐시가 없으면 같은 카드 크기의 스켈레톤을 먼저 그려 빈 화면을 막는다. 캐시가 있으면 스켈레톤 없이 즉시 복원한다.
 - 모바일에서는 카드에 `content-visibility`·`contain`을 적용하고 `@media (hover:none)`에서 hover 모션을 끈다. 검색 입력은 120ms 디바운스, 같은 영상 재생 중 재탭은 `player.open`이 무시하며, 앱이 백그라운드로 가면 `CollabPlayer.suspend()`가 재생을 멈춘다.
