@@ -1,4 +1,4 @@
 <resources>
     <!-- Debug-only launcher label; production resources remain unchanged. -->
-    <string name="app_name">IKAHIVE × TIME FOR US QA Recovery</string>
+    <string name="app_name">IKAHIVE × TIME FOR US QA Player</string>
 </resources>

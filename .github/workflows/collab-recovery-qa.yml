@@ -58,11 +58,11 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=app/build/outputs/apk/debug/app-debug.apk
           OUT=dist/recovery-qa
-          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.9-player-ui.apk
+          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.10-player-standalone.apk
           mkdir -p "$OUT"
           BADGING=$("$BT/aapt" dump badging "$APK")
-          grep -F "package: name='kr.ikahive.collab.qa.recovery' versionCode='10' versionName='1.0.2-qa.9-player-ui'" <<< "$BADGING"
-          grep -F "application-label:'IKAHIVE × TIME FOR US QA Recovery'" <<< "$BADGING"
+          grep -F "package: name='kr.ikahive.collab.qa.player' versionCode='11' versionName='1.0.2-qa.10-player-standalone'" <<< "$BADGING"
+          grep -F "application-label:'IKAHIVE × TIME FOR US QA Player'" <<< "$BADGING"
           "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$OUT/manifest.txt"
           if grep -E 'android:testOnly.*0xffffffff' "$OUT/manifest.txt"; then echo "Refusing testOnly APK"; exit 1; fi
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$OUT/signature.txt"
@@ -77,13 +77,13 @@ jobs:
           const crypto = require('node:crypto');
           const file = path.join(process.env.APK_OUT, process.env.APK_NAME);
           const data = fs.readFileSync(file);
-          const info = {version:'1.0.2-qa.9-player-ui',version_code:10,package:'kr.ikahive.collab.qa.recovery',build_id:'qa-1.0.2-10-player-ui',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Distinct package coexists with official and legacy QA. CI debug certificate can differ from qa.8; an existing QA Recovery install may need replacement. Includes pinned player layout, persistent size control and collapsed description.'};
+          const info = {version:'1.0.2-qa.10-player-standalone',version_code:11,package:'kr.ikahive.collab.qa.player',build_id:'qa-1.0.2-11-player-standalone',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Distinct new package coexists with official, traditional QA and previous QA Recovery. A persistent QA-specific signing key is needed before subsequent in-place upgrades. Includes pinned player layout, persistent size control and collapsed description.'};
           fs.writeFileSync(path.join(process.env.APK_OUT,'app-release-qa-recovery.json'),JSON.stringify(info,null,2)+'\n');
           console.log(JSON.stringify(info));
           NODE
       - uses: actions/upload-artifact@v4
         with:
-          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.9-player-ui
+          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.10-player-standalone
           path: dist/recovery-qa/*
           if-no-files-found: error
           retention-days: 14

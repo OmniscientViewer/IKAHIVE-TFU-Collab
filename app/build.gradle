@@ -37,12 +37,12 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.qa.recovery'
-            versionNameSuffix '-qa.9-player-ui'
+            applicationIdSuffix '.qa.player'
+            versionNameSuffix '-qa.10-player-standalone'
             // QA and release render the same bundled shell; only the badge differs.
             buildConfigField "boolean", "LOCAL_FIRST", "true"
             buildConfigField "boolean", "QA_BUILD", "true"
-            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-10-player-ui\""
+            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-11-player-standalone\""
         }
         release {
             minifyEnabled false
@@ -55,13 +55,13 @@ android {
     buildFeatures { buildConfig true }
 }
 
-// Standalone recovery QA has its own application ID, so it can coexist with
-// the official app and the older .qa package even if signing keys differ.
+// Player QA is a new package separate from both previous QA packages and release.
+// A persistent dedicated QA signing key is required for subsequent in-place upgrades.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(10)
-            output.versionName.set("1.0.2-qa.9-player-ui")
+            output.versionCode.set(11)
+            output.versionName.set("1.0.2-qa.10-player-standalone")
         }
     }
 }
