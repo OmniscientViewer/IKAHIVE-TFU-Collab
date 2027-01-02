@@ -2,11 +2,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const icons=require('../app/src/main/assets/archive/content-icons.js');
-const assets=require('../app/src/main/assets/archive/content-icon-assets.js');
-const archive=require('../app/src/main/assets/archive/archive-filter.js');
+const icons=require('../web/public/content-icons.js');
+const assets=require('../web/public/content-icon-assets.js');
+const archive=require('../web/public/archive-filter.js');
 const context={window:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../app/src/main/assets/archive/data.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(require.resolve('../web/public/data.js'),'utf8'),context);
 const data=context.window.ARCHIVE_PREVIEW;
 test('every record has real SVG marks and accessible label, all source counts preserved',()=>{
   let total=0;

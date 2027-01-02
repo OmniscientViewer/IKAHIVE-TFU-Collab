@@ -394,5 +394,6 @@ window.addEventListener("collab:sync",()=>{$("#footer-status").textContent=foote
 if(data)render();
 else window.addEventListener("collab:archive",()=>{data=window.ARCHIVE_PREVIEW;render();player.refreshBadges();},{once:true});
 
-// The Android wrapper loads the page with ?app=1; hide install/download there.
-if(new URLSearchParams(location.search).has("app"))document.documentElement.dataset.app="1";
+
+// Website asset cache, without an installation prompt.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Website cache unavailable", error));

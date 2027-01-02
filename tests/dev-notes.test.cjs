@@ -18,19 +18,12 @@ function loadNotes() {
   return sandbox.window.COLLAB_DEV_NOTES;
 }
 
-test("개발자 노트 버튼은 앱 설치 버튼 바로 왼쪽에 같은 상자로 놓인다", () => {
-  const html = read("index.html");
-  const css = read("style.css");
-  const notes = html.indexOf('id="dev-notes-open"');
-  const install = html.indexOf('id="install-app"');
-  assert.ok(notes > 0, "노트 버튼이 있다");
-  assert.ok(install > notes, "노트 버튼은 설치 버튼보다 앞에 있다");
-  assert.equal(html.slice(notes, install).includes("</button>"), true, "두 버튼 사이에 다른 요소가 없다");
-  assert.match(html, /<button id="dev-notes-open" type="button" class="dev-notes" aria-label="개발자 노트" title="개발자 노트" aria-haspopup="dialog">/);
-  assert.match(css, /\.install-app,\.dev-notes\{display:inline-flex[^}]*width:36px;height:36px/, "같은 크기·여백·정렬을 공유한다");
-  assert.match(css, /\.install-app svg,\.dev-notes svg\{width:18px;height:18px\}/, "아이콘 크기가 같다");
-  assert.match(css, /\.dev-notes\{order:2;width:32px;height:32px;border-radius:8px;margin-left:auto\}/, "모바일에서도 설치 버튼과 같은 순서·크기");
-  assert.match(css, /\.install-app\{order:2;width:32px;height:32px;border-radius:8px;margin-left:6px\}/, "모바일에서 두 버튼은 6px 간격으로 붙는다");
+test("개발자 노트만 헤더에 유지한다",()=>{
+ const html=read("index.html"),css=read("style.css");
+ assert.match(html,/id="dev-notes-open"/);
+ assert.doesNotMatch(html,/id="(?:install|download)-app"/);
+ assert.match(css,/\.dev-notes\{display:inline-flex[^}]*width:36px;height:36px/);
+ assert.doesNotMatch(JSON.stringify(loadNotes()),/Android|APK|앱 설치|앱 다운로드|정식 앱|QA 빌드/i);
 });
 
 test("상단 5개 메뉴와 기존 헤더는 그대로 유지된다", () => {
@@ -38,7 +31,6 @@ test("상단 5개 메뉴와 기존 헤더는 그대로 유지된다", () => {
   const css = read("style.css");
   assert.match(css, /\.primary-nav\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "5개 메뉴 그리드 유지");
   assert.match(html, /id="search" type="search"/, "검색 유지");
-  assert.match(html, /<button id="install-app" type="button" class="install-app" aria-label="앱 설치" title="앱 설치" hidden>/, "설치 버튼 유지");
   assert.doesNotMatch(html, /dev-notes-open[^>]*hidden/, "노트 버튼은 숨기지 않는다");
 });
 

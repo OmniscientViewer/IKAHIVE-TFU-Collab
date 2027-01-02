@@ -1,13 +1,12 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20261230-v113";
+const CACHE = "ikahive-tfu-pwa-20261230-v114";
 const CORE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest",
   "./icons/collab-192-v3.png",
   "./icons/collab-512-v3.png",
   "./icons/collab-maskable-512-v3.png",
-  "./style.css?v=pwa31",
+  "./style.css?v=pwa32",
   "./data.js?v=ed79e4c22e",
   "./thumb-availability.js?v=pwa15",
   "./pagination.js?v=pwa15",
@@ -18,9 +17,8 @@ const CORE = [
   "./first-paint.js?v=pwa3",
   "./player.js?v=pwa24",
   "./embed-mode.js?v=pwa1",
-  "./app.js?v=pwa24",
-  "./install-app.js?v=pwa16",
-  "./dev-notes.js?v=pwa23",
+  "./app.js?v=pwa25",
+  "./dev-notes.js?v=pwa24",
   "./sync.js?v=pwa21",
   "./assets/chaena.webp",
   "./assets/daon.webp",
@@ -66,7 +64,6 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return; // never intercept external media
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
-      if (!response.ok) throw new Error("Navigation unavailable");
       return response;
     }).catch(() => caches.open(CACHE).then(cache => cache.match("./index.html"))));
     return;

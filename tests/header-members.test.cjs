@@ -16,12 +16,11 @@ test("상단 헤더는 두 브랜드를 같은 크기의 세그먼트 버튼으�
   assert.match(html, /<div class="brand-switch" role="group" aria-label="사이트 전환"><button type="button" data-site="ika" aria-pressed="true">IKAHIVE<\/button><span class="brand-sep" aria-hidden="true">×<\/span><button type="button" data-site="tfu" aria-pressed="false">TIME FOR US<\/button><\/div>/);
 });
 
-test("헤더는 검색과 아이콘형 설치 버튼을 그대로 유지한다", () => {
-  const html = read("index.html");
-  assert.match(html, /<input id="search" type="search"/);
-  assert.match(html, /<button id="install-app" type="button" class="install-app" aria-label="앱 설치" title="앱 설치" hidden>/);
-  const install = html.slice(html.indexOf('id="install-app"'), html.indexOf("</button>", html.indexOf('id="install-app"')));
-  assert.ok(!/>[^<]*[가-힣A-Za-z][^<]*<\/button>/.test(install), "설치 버튼은 아이콘만 남긴다");
+test("헤더는 검색과 개발자 노트만 유지한다", () => {
+ const html = read("index.html");
+ assert.match(html, /id="search"/);
+ assert.match(html, /id="dev-notes-open"/);
+ assert.doesNotMatch(html, /id="(?:install|download)-app"/);
 });
 
 test("그룹 선택은 ALL·IVE·KiiiKiii 하나의 세그먼트 컨트롤이다", () => {

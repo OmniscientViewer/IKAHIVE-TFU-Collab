@@ -10,88 +10,9 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "web", "public");
 const read = file => fs.readFileSync(file, "utf8");
-const activity = read(path.join(ROOT, "app", "src", "main", "java", "kr", "ikahive", "collab", "MainActivity.java"));
-const policy = read(path.join(ROOT, "app", "src", "main", "java", "kr", "ikahive", "collab", "FullscreenRotationPolicy.java"));
-const manifest = read(path.join(ROOT, "app", "src", "main", "AndroidManifest.xml"));
-const gradle = read(path.join(ROOT, "app", "build.gradle"));
 const player = read(path.join(PUBLIC, "player.js"));
-const pager = read(path.join(PUBLIC, "pager.js"));
 const html = read(path.join(PUBLIC, "index.html"));
 const css = read(path.join(PUBLIC, "style.css"));
-
-test("네이티브 셸은 공식 플레이어의 전체 화면을 직접 소유한다", () => {
-  assert.match(activity, /onShowCustomView\(View view, CustomViewCallback callback\)/);
-  assert.match(activity, /onHideCustomView\(\)\s*\{\s*hideFullscreen\(\)/);
-  assert.match(activity, /fullscreenContainer\.addView\(view, new FrameLayout\.LayoutParams\(-1, -1\)\)/);
-  assert.match(activity, /web\.setVisibility\(View\.INVISIBLE\)/, "전체 화면 동안 셸을 가린다");
-  assert.match(activity, /web\.setVisibility\(View\.VISIBLE\)/, "닫으면 셸을 되돌린다");
-  assert.match(activity, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES/, "가로 전체 화면은 짧은 변 컷아웃을 쓴다");
-  assert.match(activity, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER/, "세로 전체 화면은 펀치홀을 피한다");
-  assert.match(activity, /oldStatusBarColor = getWindow\(\)\.getStatusBarColor\(\)/);
-  assert.match(activity, /oldNavigationBarColor = getWindow\(\)\.getNavigationBarColor\(\)/);
-  assert.match(activity, /getWindow\(\)\.setStatusBarColor\(oldStatusBarColor\)/);
-  assert.match(activity, /getWindow\(\)\.setNavigationBarColor\(oldNavigationBarColor\)/);
-  assert.match(activity, /WindowInsetsController\.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE/);
-  assert.match(activity, /controller\.hide\(WindowInsets\.Type\.systemBars\(\)\)/);
-  assert.match(activity, /controller\.show\(WindowInsets\.Type\.systemBars\(\)\)/);
-});
-
-test("회전은 액티비티를 다시 만들지 않고 물리 자세로 판정한다", () => {
-  assert.match(manifest, /android:configChanges="keyboardHidden\|orientation\|screenSize\|screenLayout\|smallestScreenSize\|uiMode"/);
-  assert.match(activity, /public void onConfigurationChanged\(Configuration config\)/);
-  assert.match(activity, /Rotation is handled in place/, "회전해도 플레이어 인스턴스를 다시 만들지 않는다");
-  assert.match(activity, /OrientationEventListener/);
-  assert.match(activity, /Sensor\.TYPE_GRAVITY/);
-  assert.match(activity, /registerListener\(gravityListener, rotationSensor, SensorManager\.SENSOR_DELAY_UI\)/);
-  assert.match(activity, /FullscreenRotationPolicy\.gravityBand/);
-  assert.match(activity, /FullscreenRotationPolicy\.shouldExit/);
-  assert.match(activity, /FullscreenRotationPolicy\.selection/);
-  assert.match(activity, /ActivityInfo\.SCREEN_ORIENTATION_SENSOR_LANDSCAPE/);
-  assert.match(activity, /ActivityInfo\.SCREEN_ORIENTATION_SENSOR_PORTRAIT/);
-  assert.match(activity, /setRequestedOrientation\(restoreOrientation\)/, "닫으면 세로 기본 화면으로 되돌린다");
-  assert.match(activity, /oldRequestedOrientation == ActivityInfo\.SCREEN_ORIENTATION_UNSPECIFIED[\s\S]{0,120}ActivityInfo\.SCREEN_ORIENTATION_PORTRAIT/, "기본 방향은 세로다");
-  assert.match(manifest, /android:screenOrientation="portrait"/, "목록과 세로 재생 화면은 세로 고정");
-  assert.doesNotMatch(activity, /systemRotationEnabled/, "전체 화면 회전은 시스템 자동 회전 설정과 분리한다");
-});
-
-test("회전 정책은 32도 밴드와 실제 가로 관측 규칙을 지킨다", () => {
-  assert.match(policy, /distance\(angle, 90\) <= 32 \|\| distance\(angle, 270\) <= 32/);
-  assert.match(policy, /return landscapeSeen && band == PORTRAIT;/);
-  assert.match(policy, /if \(autoLandscape\) return AMBIGUOUS;/);
-  assert.match(policy, /if \(portraitLock == \(band == PORTRAIT\)\) return AMBIGUOUS;/);
-  assert.match(policy, /Math\.abs\(z\) > 7\.5f \|\| Math\.hypot\(ax, ay\) < 5/);
-});
-
-test("QA와 정식 빌드는 같은 동봉 셸을 열고 QA만 배지를 남긴다", () => {
-  assert.match(gradle, /debug\s*\{[^}]*buildConfigField "boolean", "LOCAL_FIRST", "true"/s);
-  assert.match(gradle, /release\s*\{[^}]*buildConfigField "boolean", "LOCAL_FIRST", "true"/s);
-  assert.match(gradle, /debug\s*\{[^}]*buildConfigField "boolean", "QA_BUILD", "true"/s);
-  assert.match(gradle, /release\s*\{[^}]*buildConfigField "boolean", "QA_BUILD", "false"/s);
-  assert.match(activity, /private void loadInitial\(\) \{[\s\S]{0,200}web\.loadUrl\(LOCAL\)/, "두 빌드 모두 로컬 셸을 먼저 연다");
-  assert.match(activity, /settings\.setCacheMode\(WebSettings\.LOAD_DEFAULT\)/, "캐시를 매번 강제 삭제하지 않는다");
-  assert.doesNotMatch(activity, /clearCache\(true\)/);
-  assert.match(activity, /BuildConfig\.QA_BUILD\)[\s\S]{0,200}dataset\.collabQa='1'/, "QA 마커만 남긴다");
-  assert.match(activity, /syncProxyTarget/, "동봉 셸의 데이터 갱신을 원격으로 중계한다");
-  assert.match(activity, /pauseTimers/, "백그라운드에서 타이머를 멈춘다");
-});
-
-test("플레이어 프레임의 방향 요청은 신뢰한 출처에서만 받는다", () => {
-  assert.match(activity, /WebViewCompat\.addWebMessageListener\(web, "CollabWatch"/);
-  assert.match(activity, /Arrays\.asList\("https:\/\/" \+ HOST, "https:\/\/appassets\.androidplatform\.net"\)/);
-  assert.match(activity, /if \(!HOST\.equalsIgnoreCase\(origin\.getHost\(\)\)/);
-  assert.match(activity, /"auto-portrait"\.equals\(mode\)/, "쇼츠는 세로 고정을 요청한다");
-  assert.match(activity, /window\.CollabPager&&window\.CollabPager\.watchMode/, "전체 화면 진입 때 페이지에 다시 묻는다");
-});
-
-test("뒤로 가기는 전체 화면을 먼저 닫고 목록 복원으로 넘긴다", () => {
-  assert.match(activity, /if \(fullscreenView != null\) \{ hideFullscreen\(\); return; \}/);
-  assert.match(activity, /window\.CollabPager\?window\.CollabPager\.back\(\):false/);
-  assert.match(activity, /capturePlaybackPosition\(\)/);
-  assert.match(pager, /if \(player && player\.close\) player\.close\(\); else dialog\.close\(\);/);
-  assert.match(pager, /function watchMode\(\)/);
-  assert.match(pager, /function rememberOrientation\(mode\)/);
-  assert.match(pager, /watchMode, rememberOrientation \};/);
-});
 
 test("재생 화면 마크업은 1.0.4의 헤더·무대·10초·정보·설명 카드 구조를 쓴다", () => {
   for (const id of ["watch-close", "watch-stage", "watch-host", "watch-error", "watch-error-text", "watch-error-open", "watch-title", "watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-hash", "watch-desc", "watch-desc-full", "watch-note", "watch-more"]) {
@@ -145,7 +66,6 @@ test("일반 영상은 16:9, Shorts는 9:16이며 Shorts에는 10초 바가 없�
 });
 
 test("공식 임베드는 자동 재생·공식 컨트롤·Shorts 루프를 쓴다", () => {
-  assert.match(activity, /settings\.setMediaPlaybackRequiresUserGesture\(false\)/);
   assert.match(player, /controls:"1"/);
   assert.match(player, /fs:"1"/, "일반 영상과 Shorts 모두 공식 전체 화면 버튼을 쓴다");
   assert.doesNotMatch(player, /fs:shorts\?"0"/, "Shorts에서 전체 화면을 숨기지 않는다");
@@ -188,10 +108,3 @@ test("재생을 닫으면 목록의 스크롤 위치로 돌아가고 세션을 �
   assert.match(player, /capturePlayback:capturePlayback/);
 });
 
-test("쇼츠는 세로, 일반 영상은 가로 방향을 셸에 알린다", () => {
-  assert.match(player, /if\(current&&current\.shorts\)return "auto-portrait";/);
-  assert.match(player, /return "auto-landscape";/);
-  assert.match(player, /function notifyWatchMode\(\)\{try\{if\(window\.CollabWatch\)window\.CollabWatch\.postMessage\(watchMode\(\)\)\}/);
-  assert.match(player, /localStorage\.setItem\(ORIENT_KEY/);
-  assert.match(player, /if\(pref==="portrait"\|\|pref==="landscape"\)return pref;/);
-});

@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const filter=require('../app/src/main/assets/archive/archive-filter.js');
-const {pageWindow}=require('../app/src/main/assets/archive/pagination.js');
+const filter=require('../web/public/archive-filter.js');
+const {pageWindow}=require('../web/public/pagination.js');
 const sandbox={window:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../app/src/main/assets/archive/data.js'),'utf8'),sandbox);
+vm.runInNewContext(fs.readFileSync(require.resolve('../web/public/data.js'),'utf8'),sandbox);
 const data=JSON.parse(JSON.stringify(sandbox.window.ARCHIVE_PREVIEW));
 const state=(tab='contents',extra={})=>({group:'ALL',member:'ALL',tab,category:'All',year:'All',channel:'All',platform:'All',format:'All',search:'',sort:'latest',...extra});
 test('complete main snapshots, independent IDs, and source counts reconciled',()=>{

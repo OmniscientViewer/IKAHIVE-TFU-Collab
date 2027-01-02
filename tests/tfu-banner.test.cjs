@@ -53,7 +53,7 @@ test("상단 5대 메뉴와 자동 동기화·PWA는 그대로 동작한다", ()
   const sw = read("sw.js");
   const html = read("index.html");
   assert.match(app, /const tabs=\[\["contents"/);
-  assert.ok(app.includes("install-app") || html.includes("install-app"));
+  assert.doesNotMatch(html, /id="(?:install|download)-app"/);
   const version = html.match(/style\.css\?v=(pwa\d+)/)[1];
   assert.ok(sw.includes(`style.css?v=${version}`));
   assert.match(sw, /const CACHE = "ikahive-tfu-pwa-20261230-v\d+"/);
