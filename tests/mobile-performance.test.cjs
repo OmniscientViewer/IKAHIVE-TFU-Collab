@@ -9,9 +9,10 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const read = file => fs.readFileSync(path.join(ROOT, "web", "public", file), "utf8");
 
-test("13MB data.js는 첫 페인트를 막지 않고 준비되면 알린다", () => {
+test("13MB 아카이브는 첫 화면 이후에야 도착한다", () => {
   const html = read("index.html");
-  assert.match(html, /<script async src="data\.js\?v=[^"]+" onload="window\.dispatchEvent\(new Event\('collab:archive'\)\)"><\/script>/);
+  assert.doesNotMatch(html, /src="data\.js/, "한 파일 전체를 기다리면 첫 카드가 13MB 뒤에 온다");
+  assert.match(html, /<script src="archive-shards\.js\?v=pwa\d+"><\/script>/, "탭 단위 로더가 첫 청크만 받는다");
   assert.match(html, /<script src="first-paint\.js\?v=pwa\d+"><\/script>\s*<\/body>/, "캐시 복원은 defer 스크립트보다 먼저 실행한다");
   assert.match(html, /<link rel="preconnect" href="https:\/\/www\.youtube\.com" crossorigin>/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/i\.ytimg\.com" crossorigin>/);
