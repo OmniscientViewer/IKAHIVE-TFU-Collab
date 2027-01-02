@@ -689,6 +689,8 @@ function init(){
   dialog.addEventListener("cancel",event=>{event.preventDefault();requestClose()});
   dialog.addEventListener("click",event=>{if(event.target===dialog)requestClose()});
   dialog.addEventListener("close",()=>{
+    // close is queued by the browser; do not destroy a newer reopened player.
+    if(dialog.open)return;
     destroyWatchFrame();
     document.body.classList.remove("watch-open");
     notifyPagerWatch(false);

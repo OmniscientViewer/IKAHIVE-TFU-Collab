@@ -200,6 +200,7 @@ test("재생 중 페이저 탭·부모 스크롤이 플레이어 조작을 방�
   assert.match(pager, /if \(watchOpen && next !== index\) return;/);
   assert.match(player, /notifyPagerWatch\(true\)/);
   assert.match(player, /notifyPagerWatch\(false\)/);
+  assert.match(player, /dialog\.addEventListener\("close",\(\)=>\{[^}]*if\(dialog\.open\)return;/);
   assert.match(css, /\.watch-detail\{[^}]*overflow:clip/);
   assert.match(css, /html:has\(body\.watch-open\),body\.watch-open\{overflow:hidden;overflow:clip/);
 });
