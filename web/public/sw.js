@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "ikahive-tfu-pwa-20270102-v114";
+const CACHE = "ikahive-tfu-pwa-20261230-v114";
 const CORE = [
   "./",
   "./index.html",
