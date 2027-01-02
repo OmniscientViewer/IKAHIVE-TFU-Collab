@@ -44,3 +44,6 @@ python3 -m http.server 8902 -d web/public   # 로컬 확인
 - `web/public`의 스크립트·스타일을 수정하면 `node tools/stamp-assets.cjs`를 실행해 토큰을 올린다. 토큰이 그대로면 설치된 PWA가 서비스 워커 캐시의 이전 파일을 계속 쓴다. `tests/asset-versions.test.cjs`가 누락을 잡는다.
 - `data.js`는 `async`로 내려 첫 페인트를 막지 않는다. `first-paint.js`가 `localStorage`의 `collab.firstpage.v2`(마지막 성공 첫 페이지 HTML·행)를 먼저 복원하고, 데이터가 준비되면 `app.js`가 전체 화면으로 교체한다. 캐시가 없으면 같은 카드 크기의 스켈레톤을 먼저 그려 빈 화면을 막는다. 캐시가 있으면 스켈레톤 없이 즉시 복원한다.
 - 모바일에서는 카드에 `content-visibility`·`contain`을 적용하고 `@media (hover:none)`에서 hover 모션을 끈다. 검색 입력은 120ms 디바운스, 같은 영상 재생 중 재탭은 `player.open`이 무시하며, 앱이 백그라운드로 가면 `CollabPlayer.suspend()`가 재생을 멈춘다.
+- 운영 배포는 Vercel Git 연동으로 `main` 푸시에 자동 반영된다. IKAHIVE는 프로젝트 `ikahiveweb`(`ikahive.kr`·`www.ikahive.kr`·`archive-site-seven.vercel.app` alias), TIME FOR US는 `https://uspeer-timeforus.vercel.app`(Vercel scope `om-7a60`)이다. `archive-site-seven.vercel.app`은 `ikahiveweb` alias이므로 TIME FOR US 주소로 쓰지 않는다.
+- `web/public/data.js`의 `meta.ika.sourceCommit`·`meta.tfu.sourceCommit`은 각 원본의 공개 스냅샷 버전과 같아야 한다(2027-01-02 기준 IKAHIVE `bb6c0e4e` 19,577행, TIME FOR US `f2ddfc1d` 2,169행). 값이 다르면 `sync-sources`가 아직 따라잡지 못한 상태다.
+- IKAHIVE 집계 기준을 섞지 않는다. `catalog.json`(19,577) = contents 15,153 + shorts 4,134 + youtube_live 105 + berriz_live 165 + notice 20이고, 공개 피드 `counts.contents`(19,287)는 contents + shorts만 센 값이다. 두 수치를 그대로 비교하면 290행이 어긋난다.
