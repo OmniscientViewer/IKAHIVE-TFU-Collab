@@ -49,19 +49,40 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
       - name: Bundle archived web shell
         run: node tools/sync-app-assets.cjs
+      - name: Restore dedicated QA signer if configured
+        shell: bash
+        env:
+          QA_B64: ${{ secrets.COLLAB_QA_KEYSTORE_B64 }}
+          COLLAB_QA_KEYSTORE_PASSWORD: ${{ secrets.COLLAB_QA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$QA_B64" && -z "$COLLAB_QA_KEYSTORE_PASSWORD" ]]; then
+            echo "::warning::Dedicated QA signing secrets are absent. This build uses an ephemeral debug key; uninstall the previous QA Player only before installation."
+            echo "COLLAB_QA_SIGNER=ephemeral-debug" >> "$GITHUB_ENV"
+          elif [[ -n "$QA_B64" && -n "$COLLAB_QA_KEYSTORE_PASSWORD" ]]; then
+            umask 077
+            printf '%s' "$QA_B64" | base64 -d > "$RUNNER_TEMP/collab-qa.p12"
+            echo "COLLAB_QA_KEYSTORE_PATH=$RUNNER_TEMP/collab-qa.p12" >> "$GITHUB_ENV"
+            echo "COLLAB_QA_SIGNER=dedicated-qa" >> "$GITHUB_ENV"
+          else
+            echo "::error::Both QA signing secrets must be configured together."
+            exit 1
+          fi
       - name: Build and lint debug APK only
+        env:
+          COLLAB_QA_KEYSTORE_PASSWORD: ${{ secrets.COLLAB_QA_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify package, version and debug signature
+      - name: Verify package, version and signature
         shell: bash
         run: |
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=app/build/outputs/apk/debug/app-debug.apk
           OUT=dist/recovery-qa
-          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.10-player-standalone.apk
+          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.11-player-controls.apk
           mkdir -p "$OUT"
           BADGING=$("$BT/aapt" dump badging "$APK")
-          grep -F "package: name='kr.ikahive.collab.qa.player' versionCode='11' versionName='1.0.2-qa.10-player-standalone'" <<< "$BADGING"
+          grep -F "package: name='kr.ikahive.collab.qa.player' versionCode='12' versionName='1.0.2-qa.11-player-controls'" <<< "$BADGING"
           grep -F "application-label:'IKAHIVE × TIME FOR US QA Player'" <<< "$BADGING"
           "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$OUT/manifest.txt"
           if grep -E 'android:testOnly.*0xffffffff' "$OUT/manifest.txt"; then echo "Refusing testOnly APK"; exit 1; fi
@@ -77,13 +98,16 @@ jobs:
           const crypto = require('node:crypto');
           const file = path.join(process.env.APK_OUT, process.env.APK_NAME);
           const data = fs.readFileSync(file);
-          const info = {version:'1.0.2-qa.10-player-standalone',version_code:11,package:'kr.ikahive.collab.qa.player',build_id:'qa-1.0.2-11-player-standalone',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Distinct new package coexists with official, traditional QA and previous QA Recovery. A persistent QA-specific signing key is needed before subsequent in-place upgrades. Includes pinned player layout, persistent size control and collapsed description.'};
+          const info = {version:'1.0.2-qa.11-player-controls',version_code:12,package:'kr.ikahive.collab.qa.player',build_id:'qa-1.0.2-12-player-controls',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,signer:process.env.COLLAB_QA_SIGNER,release:false,note:'QA only. Same QA Player package; signing mode is recorded above. Includes header size presets, smaller Shorts default, hidden Shorts seek row, nested pager focus and scroll protections. Ephemeral debug signer requires removing the previous QA Player only; dedicated signing secrets enable future upgrades.'};
           fs.writeFileSync(path.join(process.env.APK_OUT,'app-release-qa-recovery.json'),JSON.stringify(info,null,2)+'\n');
           console.log(JSON.stringify(info));
           NODE
+      - name: Remove temporary QA signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/collab-qa.p12"
       - uses: actions/upload-artifact@v4
         with:
-          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.10-player-standalone
+          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.11-player-controls
           path: dist/recovery-qa/*
           if-no-files-found: error
           retention-days: 14

@@ -95,8 +95,8 @@ test("본편 화면은 1.0.4 치수(전체 폭 16:9·48dp 헤더·16px 제목)�
 
 test("Shorts는 9:16 세로 무대를 쓰고 10초 바를 숨긴다", () => {
   const css = read("style.css");
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--watch-scale\)[^}]*aspect-ratio:9\/16/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.seek-step\{display:none\}/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--shorts-height\)[^}]*aspect-ratio:9\/16/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.seek-bar\{display:none\}/);
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-title\{font-size:16px\}/);
 });
 

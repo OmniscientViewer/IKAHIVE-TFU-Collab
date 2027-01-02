@@ -11,7 +11,6 @@
   const GESTURE = { START: 10, RATIO: 1.15, COMMIT_RATIO: 0.22, COMMIT_MIN: 56, FLICK_MIN: 48, FLICK_VX: 0.35, EDGE: 0.32 };
   const last = Math.max(0, frames.length - 1);
   let index = 0;
-  let drag = null;
 
   // 스와이프 판정: 충분히 끌었거나 빠르게 튕겼을 때만 페이지를 넘긴다.
   function resolveSwipe(dx, width, vx) {
@@ -50,7 +49,16 @@
     frame.removeAttribute("data-src");
   }
 
+  let watchOpen = false;
+  function setWatchOpen(source, open) {
+    if (!frames[index] || frames[index].contentWindow !== source) return false;
+    watchOpen = Boolean(open);
+    if (indicator) indicator.hidden = watchOpen;
+    if (watchOpen) { track.classList.remove("is-dragging"); paint(0); }
+    return true;
+  }
   function setIndex(next, { animate = true } = {}) {
+    if (watchOpen && next !== index) return;
     index = Math.min(last, Math.max(0, Math.round(next)));
     ensure(frames[index]);
     const still = !animate || reduced.matches;
@@ -61,7 +69,7 @@
   }
 
   function start(pageX, pageY, target) {
-    if (blocked(target)) return null;
+    if (watchOpen || blocked(target)) return null;
     return { x: pageX, y: pageY, dx: 0, axis: null, moved: 0, time: performance.now(), vx: 0 };
   }
 
@@ -188,7 +196,7 @@
   }
 
   for (const tab of tabs) tab.addEventListener("click", () => setIndex(Number(tab.dataset.page)));
-  for (const frame of frames) frame.addEventListener("load", () => { const page = frame.closest(".pager-page"); if (page) page.classList.add("is-loaded"); attach(frame); });
+  for (const frame of frames) frame.addEventListener("load", () => { const page = frame.closest(".pager-page"); if (page) page.classList.add("is-loaded"); if (frame === frames[index]) setWatchOpen(frame.contentWindow, false); attach(frame); });
   let resizeFrame = 0;
   function repaintAfterResize() {
     cancelAnimationFrame(resizeFrame);
@@ -196,7 +204,7 @@
   }
   window.addEventListener("resize", repaintAfterResize);
   window.addEventListener("orientationchange", repaintAfterResize);
-  window.CollabPager = { index: () => index, go: setIndex, back, attach: attachAll, resolveSwipe, watchMode, rememberOrientation };
+  window.CollabPager = { index: () => index, go: setIndex, back, attach: attachAll, resolveSwipe, watchMode, rememberOrientation, setWatchOpen };
   setIndex(0, { animate: false });
   attachAll();
   // Warm the second archive only after the first page has settled, so startup

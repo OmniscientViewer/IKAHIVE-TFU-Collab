@@ -101,14 +101,14 @@ test("뒤로 가기는 전체 화면을 먼저 닫고 목록 복원으로 넘긴
   assert.match(pager, /if \(player && player\.close\) player\.close\(\); else dialog\.close\(\);/);
   assert.match(pager, /function watchMode\(\)/);
   assert.match(pager, /function rememberOrientation\(mode\)/);
-  assert.match(pager, /watchMode, rememberOrientation \};/);
+  assert.match(pager, /watchMode, rememberOrientation, setWatchOpen \};/);
 });
 
 test("재생 화면 마크업은 1.0.4의 헤더·무대·10초·정보·설명 카드 구조를 쓴다", () => {
-  for (const id of ["watch-close", "watch-stage", "watch-host", "watch-error", "watch-error-text", "watch-error-open", "watch-title", "watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-hash", "watch-desc-full", "watch-resize", "watch-description-content", "watch-note", "watch-more"]) {
+  for (const id of ["watch-close", "watch-stage", "watch-host", "watch-error", "watch-error-text", "watch-error-open", "watch-title", "watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-hash", "watch-desc-full", "watch-size", "watch-description-content", "watch-note", "watch-more"]) {
     assert.ok(html.includes(`id="${id}"`), `${id} 마크업`);
   }
-  for (const cls of ["watch-head", "watch-back", "watch-brand", "watch-stage", "video-layout", "ytwrap", "seek-bar", "seek-step", "seek-icon", "seek-value", "watch-info", "watch-title", "watch-meta", "watch-channel", "watch-date", "watch-keywords", "watch-description-card", "description-head", "description-toggle", "description-content", "watch-resize", "description-full", "description-note", "playback-status"]) {
+  for (const cls of ["watch-head", "watch-back", "watch-brand", "watch-stage", "video-layout", "ytwrap", "seek-bar", "seek-step", "seek-icon", "seek-value", "watch-info", "watch-title", "watch-meta", "watch-channel", "watch-date", "watch-keywords", "watch-description-card", "description-head", "description-toggle", "description-content", "watch-size-control", "description-full", "description-note", "playback-status"]) {
     assert.ok(html.includes(`class="${cls}"`) || html.includes(`class="${cls} `) || html.includes(` ${cls}"`) || html.includes(` ${cls} `), `${cls} 클래스`);
   }
   assert.match(html, /class="watch-back"[^>]*aria-label="뒤로 가기"/);
@@ -148,8 +148,8 @@ test("재생 화면 CSS: 고정 헤더·플레이어·가변 크기·독립 정�
 
 test("일반 영상은 16:9, Shorts는 9:16이며 Shorts에는 10초 바가 없다", () => {
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*aspect-ratio:9\/16/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--watch-scale\)/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.seek-step\{display:none\}/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--shorts-height\)/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.seek-bar\{display:none\}/);
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-title\{font-size:16px\}/);
 });
 
@@ -180,20 +180,29 @@ test("설명과 태그는 항상 기본 접힘이며 열면 저장 원문을 표
   assert.match(player, /key===channel\.trim\(\)\.toLowerCase\(\)/);
   assert.match(player, /chNode\.onclick=\(\)=>navigate/);
 });
-test("크기 손잡이는 포인터 캡처·키보드·50~100%·동영상 종류별 저장을 지원한다", () => {
-  assert.match(html, /id="watch-resize"[^>]*role="slider"[^>]*aria-valuemin="50"[^>]*aria-valuemax="100"/);
-  assert.match(css, /\.watch-resize\{[^}]*touch-action:none/);
-  assert.match(player, /grip\.setPointerCapture\(event\.pointerId\)/);
-  assert.match(player, /grip\.addEventListener\("pointercancel"/);
-  assert.match(player, /SIZE_MIN=50,SIZE_MAX=100/);
-  assert.match(player, /all\[sizeMode\(\)\]=watchSize/);
+test("상단 크기 셀렉트는 3단계·동영상 종류별 저장·프레임 유지", () => {
+  assert.doesNotMatch(html, /id="watch-resize"/);
+  assert.match(html, /<select id="watch-size"[^>]*>[\s\S]*?<option value="small">작게<\/option>[\s\S]*?<option value="default" selected>기본<\/option>[\s\S]*?<option value="large">크게<\/option>/);
+  assert.match(player, /const SIZE_KEY="collab_watch_size_v2"/);
+  assert.match(player, /all\[sizeMode\(\)\]=size/);
   assert.match(player, /localStorage\.setItem\(SIZE_KEY/);
-  assert.match(player, /now-resizeTapAt<350/);
+  assert.match(css, /--shorts-height:58cqh/);
+  assert.match(css, /--shorts-height:42cqh/);
+  assert.match(css, /--shorts-height:78cqh/);
   const setter=player.slice(player.indexOf("function setWatchSize("),player.indexOf("function applySavedWatchSize("));
-  assert.match(setter, /style\.setProperty\("--watch-scale"/);
+  assert.match(setter, /dialog\.dataset\.watchSize=size/);
   assert.doesNotMatch(setter, /mountWatchFrame|destroyWatchFrame|\.src\s*=/);
 });
 
+test("재생 중 페이저 탭·부모 스크롤이 플레이어 조작을 방해하지 않는다", () => {
+  assert.match(pager, /function setWatchOpen\(source, open\)/);
+  assert.match(pager, /indicator\.hidden = watchOpen/);
+  assert.match(pager, /if \(watchOpen && next !== index\) return;/);
+  assert.match(player, /notifyPagerWatch\(true\)/);
+  assert.match(player, /notifyPagerWatch\(false\)/);
+  assert.match(css, /\.watch-detail\{[^}]*overflow:clip/);
+  assert.match(css, /html:has\(body\.watch-open\),body\.watch-open\{overflow:hidden;overflow:clip/);
+});
 test("실패 상태는 원인별로 다시 시도와 YouTube 원문 링크를 제공한다", () => {
   assert.match(player, /if\(code===100\)setWatchError/);
   assert.match(player, /code===101\|\|code===150/);

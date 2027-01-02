@@ -75,13 +75,13 @@ test("qa.4 motion is restrained, respects reduced motion, and removes glow", () 
   assert.match(styles, /android:windowLightStatusBar">false/);
 });
 
-test("standalone recovery QA is versionCode 11 and keeps the release lane untouched", () => {
+test("standalone recovery QA is versionCode 12 and keeps the release lane untouched", () => {
   assert.match(gradle, /applicationIdSuffix '\.qa\.player'/);
   assert.match(read("app/src/debug/res/values/strings.xml"), /QA Player/);
-  assert.match(gradle, /versionNameSuffix '-qa\.10-player-standalone'/);
-  assert.match(gradle, /BUILD_ID", "\\"qa-1\.0\.2-11-player-standalone\\""/);
-  assert.match(gradle, /output\.versionCode\.set\(11\)/);
-  assert.match(gradle, /output\.versionName\.set\("1\.0\.2-qa\.10-player-standalone"\)/);
+  assert.match(gradle, /versionNameSuffix '-qa\.11-player-controls'/);
+  assert.match(gradle, /BUILD_ID", "\\"qa-1\.0\.2-12-player-controls\\""/);
+  assert.match(gradle, /output\.versionCode\.set\(12\)/);
+  assert.match(gradle, /output\.versionName\.set\("1\.0\.2-qa\.11-player-controls"\)/);
   assert.match(gradle, /versionCode 2\s*\n\s*versionName '1\.0\.1'/);
   assert.match(gradle, /BUILD_ID", "\\"release-1\.0\.1-2\\""/);
 });

@@ -206,18 +206,28 @@ body[data-site="tfu"] .member-heading span{color:var(--accent);font-weight:650}
 /* Source of truth: production 1.0.4 APK assets/android-compact.css +
    assets/production-watch.css. Layout, sizes, spacing and colours follow it;
    only the brand text and data bindings are Collab's. */
-.watch-dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--bg);color:var(--text);overflow:hidden;--watch-scale:1;--watch-max-h:max(64px,calc(100dvh - 48px - 48px - 84px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+.watch-dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--bg);color:var(--text);overflow:hidden;overflow:clip;container-type:size;--watch-scale:.9;--watch-controls:48px;--shorts-height:58dvh;--watch-max-h:max(0px,calc(100dvh - 48px - var(--watch-controls) - 104px))}
+@supports (height:1cqh){.watch-detail{--watch-max-h:max(0px,calc(100cqh - 48px - var(--watch-controls) - 104px));--shorts-height:58cqh}}
+.watch-dialog[data-watch-size="small"]{--watch-scale:.65}
+.watch-dialog[data-watch-size="large"]{--watch-scale:1}
+.watch-dialog.is-shorts{--watch-controls:0px}
+.watch-dialog.is-shorts[data-watch-size="small"] .watch-detail{--shorts-height:42dvh;--shorts-height:42cqh}
+.watch-dialog.is-shorts[data-watch-size="large"] .watch-detail{--shorts-height:78dvh;--shorts-height:78cqh}
 .watch-dialog::backdrop{background:var(--bg)}
 .watch-dialog[open]{display:flex}
 .watch-dialog:focus{outline:none}
-.watch-detail{display:flex;flex-direction:column;width:100%;height:100%;max-height:100%;overflow:hidden;background:var(--bg)}
-.watch-head{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;height:48px;min-height:48px;padding:0 12px;background:var(--bg);border-bottom:1px solid #ffffff0a}
+.watch-detail{display:flex;flex-direction:column;width:100%;height:100%;max-height:100%;overflow:hidden;overflow:clip;background:var(--bg)}
+.watch-head{position:relative;z-index:5;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:6px;height:48px;min-height:48px;padding:0 8px;background:var(--bg);border-bottom:1px solid #ffffff0a}
 .watch-back{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;border-radius:12px;background:transparent;color:#e6e4f2}
 .watch-back:active{background:#252039}
 .watch-back:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.watch-brand{font-size:16px;font-weight:600;letter-spacing:.02em;color:var(--text)}
-.watch-qa{display:none;margin-left:auto;height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;align-items:center}
+.watch-brand{font-size:16px;font-weight:600;letter-spacing:.02em;color:var(--text);white-space:nowrap}
+.watch-qa{display:none;margin-left:0;height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;align-items:center}
 html[data-collab-qa] .watch-qa{display:inline-flex}
+.watch-size-control{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
+.watch-size-control select{height:48px;min-width:66px;padding:0 4px;border:0;border-radius:7px;background:var(--bg);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.watch-size-control select:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(max-width:340px){.watch-head{gap:4px;padding-inline:4px}.watch-brand{font-size:14px}.watch-size-control{gap:2px}.watch-qa{padding-inline:5px}}
 .watch-stage{flex:none;display:flex;align-items:flex-start;justify-content:center;width:100%;min-width:0}
 .watch-stage .video-layout{display:block;flex:1 1 auto;min-width:0;margin:0;padding:0}
 .watch-stage .ytwrap{display:block;width:calc(min(100%,calc(var(--watch-max-h) * 16 / 9)) * var(--watch-scale));height:auto;margin:0 auto;border:0;border-radius:0;background:#000;aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate}
@@ -236,15 +246,11 @@ html[data-collab-qa] .watch-qa{display:inline-flex}
 @keyframes watch-enter{from{opacity:0}to{opacity:1}}
 .seek-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 12px;background:var(--bg);border-bottom:1px solid #ffffff08}
 .seek-step{position:relative;flex:none;width:48px;height:48px;min-width:48px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:#f1f2f7;font-size:14px;font-weight:600;-webkit-tap-highlight-color:transparent}
-.watch-resize{flex:none;display:grid;place-items:center;width:68px;height:48px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.watch-resize span{display:block;width:36px;height:4px;border-radius:999px;background:#778096;pointer-events:none}
-.watch-resize:active span,.watch-resize.is-dragging span{background:var(--text)}
-.watch-resize:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:7px}
 .seek-step:active{background:#242a42}
 .seek-step:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .seek-icon{flex:none;display:block;width:26px;height:26px}
 .seek-value{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:#f1f2f7;pointer-events:none}
-.watch-dialog.is-shorts .seek-step{display:none}
+.watch-dialog.is-shorts .seek-bar{display:none}
 .watch-info{flex:1 1 0;min-height:0;display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
 .watch-title{font-size:16px;font-weight:600;color:var(--text);line-height:1.35;letter-spacing:-.01em;margin:0 0 4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .watch-dialog.is-shorts .watch-title{font-size:16px}
@@ -288,9 +294,9 @@ html[data-collab-qa] .watch-qa{display:inline-flex}
 .watch-original[hidden]{display:none}
 /* Shorts: portrait 9:16 frame, no seek bar and no side rail (Collab does not add
    next/previous video navigation). Landscape uses the height the chrome leaves. */
-.watch-dialog.is-shorts .watch-stage .ytwrap{width:calc(min(100%,calc(var(--watch-max-h) * 9 / 16)) * var(--watch-scale));height:auto;aspect-ratio:9/16;margin-inline:auto}
+.watch-dialog.is-shorts .watch-stage .ytwrap{width:min(100%,calc(min(var(--watch-max-h),var(--shorts-height)) * 9 / 16));height:auto;aspect-ratio:9/16;margin-inline:auto}
 @media (max-width:340px){.watch-info{padding-inline:10px}}
-body.watch-open{overflow:hidden}
+html:has(body.watch-open),body.watch-open{overflow:hidden;overflow:clip;overscroll-behavior:none}
 
 /* ---------- USPEER member: one filter button per member ---------- */
 body[data-site="tfu"] .member-photo{padding:0;background:none;border:0}
