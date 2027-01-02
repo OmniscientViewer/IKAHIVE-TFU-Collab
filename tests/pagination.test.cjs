@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PAGE_SIZE, pageWindow, pageItems } = require('../app/src/main/assets/archive/pagination.js');
+const { PAGE_SIZE, pageWindow, pageItems } = require('../web/public/pagination.js');
 test('preview content spans two pages with no overlap', () => {
   assert.equal(PAGE_SIZE, 8);
   assert.deepEqual(pageWindow(12, 1), {page:1,pages:2,start:0,end:8});

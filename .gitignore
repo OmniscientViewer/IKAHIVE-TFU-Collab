@@ -7,5 +7,3 @@ local.properties
 .idea/
 .DS_Store
 keystore.properties
-!web/public/downloads/*.apk
-!web/public/downloads/qa/*.apk

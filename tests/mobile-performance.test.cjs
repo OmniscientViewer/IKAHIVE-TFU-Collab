@@ -8,7 +8,6 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const read = file => fs.readFileSync(path.join(ROOT, "web", "public", file), "utf8");
-const native = file => fs.readFileSync(path.join(ROOT, "app", "src", "main", "java", "kr", "ikahive", "collab", file), "utf8");
 
 test("13MB data.js는 첫 페인트를 막지 않고 준비되면 알린다", () => {
   const html = read("index.html");
@@ -38,15 +37,6 @@ test("동기화는 전체 데이터가 준비된 뒤에만 시작한다", () => 
   assert.match(sync, /if \(!window\.ARCHIVE_PREVIEW\) \{[\s\S]{0,160}collab:archive/);
 });
 
-test("두 번째 아카이브는 시작 시 파싱하지 않고 첫 화면 뒤에 예열한다", () => {
-  const html = read("pager.html");
-  const js = read("pager.js");
-  assert.match(html, /<iframe[^>]*data-src="index\.html\?app=1&amp;embed=1&amp;site=tfu"/);
-  assert.match(html, /pager-placeholder/);
-  assert.match(js, /function ensure\(frame\)/);
-  assert.match(js, /ensure\(frames\[index\]\)/);
-  assert.match(js, /setTimeout\(scheduleWarm, 3500\)/);
-});
 
 test("모바일 CSS는 hover 모션을 끄고 터치 피드백과 화면 밖 컨테인먼트를 쓴다", () => {
   const css = read("style.css");
@@ -55,28 +45,8 @@ test("모바일 CSS는 hover 모션을 끄고 터치 피드백과 화면 밖 컨
   assert.match(css, /contain-intrinsic-size:auto 320px/);
   assert.match(css, /@media \(hover:none\)/);
   assert.match(css, /\.video-card:active\{transform:scale\(\.985\)/);
-  assert.match(css, /html\[data-app\] #download-app,html\[data-app\] #install-app,html\[data-app\] \.install-app\{display:none!important\}/);
-  assert.match(css, /html\[data-app\] \.watch-description-card[^{]*\{-webkit-user-select:text/);
 });
 
-test("네이티브 셸은 두 빌드 모두 동봉 셸을 쓰고 데이터만 원격에서 갱신한다", () => {
-  const gradle = fs.readFileSync(path.join(ROOT, "app", "build.gradle"), "utf8");
-  const activity = native("MainActivity.java");
-  assert.match(gradle, /debug\s*\{[^}]*LOCAL_FIRST", "true"/s);
-  assert.match(gradle, /release\s*\{[^}]*LOCAL_FIRST", "true"/s);
-  assert.match(gradle, /QA_BUILD", "true"/);
-  assert.match(gradle, /QA_BUILD", "false"/);
-  assert.match(activity, /settings\.setCacheMode\(WebSettings\.LOAD_DEFAULT\)/);
-  assert.doesNotMatch(activity, /clearCache\(true\)/);
-  assert.match(activity, /private WebResourceResponse proxy\(Uri uri\)/);
-  assert.match(activity, /path\.startsWith\("\/sync\/"\)/);
-  assert.match(activity, /www\.ikahive\.kr/);
-  assert.match(activity, /isPlayerHost/);
-  assert.match(activity, /setSupportZoom\(false\)/);
-  assert.match(activity, /setOnApplyWindowInsetsListener/);
-  assert.match(activity, /pauseTimers/);
-  assert.match(activity, /resumeTimers/);
-});
 
 test("재생 화면은 중복 진입을 막고 백그라운드에서 멈춘다", () => {
   const player = read("player.js");

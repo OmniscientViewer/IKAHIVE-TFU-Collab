@@ -1,7 +1,7 @@
 {
   "style.css": {
-    "token": "pwa31",
-    "sha256": "fca00e300f07209ceb79f8a218927d67d40cd55762f80fc696846ebbf13b2d55"
+    "token": "pwa32",
+    "sha256": "eb6e27519505c0bb6caf23cdfb1e7759b64e3b06a7f3a641db555fdf781eca23"
   },
   "thumb-availability.js": {
     "token": "pwa15",
@@ -36,16 +36,12 @@
     "sha256": "3e06569432c4d51eca0c1e1fc1cec282043e29bae21fd5d28ac8462ef8e8457d"
   },
   "app.js": {
-    "token": "pwa24",
-    "sha256": "7d48c1d211ae4f53b149cc86d99afd4e10ce7b6491853714ebf56c113ec08850"
-  },
-  "install-app.js": {
-    "token": "pwa16",
-    "sha256": "24710e703f9c2957d8b66719cf1e50f039384cdf39511a692aba448cb2344ee0"
+    "token": "pwa25",
+    "sha256": "f2ef9ee99544a4c354b6cdbd84d2027a15f9618fea8d809715998c0c15d641f8"
   },
   "dev-notes.js": {
-    "token": "pwa23",
-    "sha256": "fa6773ffb77529e027b2a6799c28c9871ffb534f599cf779d0e459c66a79f9dc"
+    "token": "pwa24",
+    "sha256": "ca341597285e843058230600a0c6dc2a31a31f5ff5c2cdfe22f26af54f098a60"
   },
   "sync.js": {
     "token": "pwa21",

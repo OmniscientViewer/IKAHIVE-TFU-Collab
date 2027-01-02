@@ -83,18 +83,18 @@ body.photo-open{overflow:hidden}
 @media(max-width:520px){.content-marks{top:6px;left:6px;gap:3px}.content-mark{width:24px;height:24px}.content-mark svg{width:13px;height:13px}.content-mark.is-fan-mark svg{width:14px;height:14px}.chip-glyph{width:14px;height:14px}.icon-chip{gap:5px}}
 
 /* Standalone web app installation */
-.install-app[hidden]{display:none!important}
-.install-app,.dev-notes{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--accent);background:var(--surface);transition:background .16s,border-color .16s,color .16s}
-.install-app svg,.dev-notes svg{width:18px;height:18px}
-.install-app:hover,.install-app:focus-visible,.dev-notes:hover,.dev-notes:focus-visible{background:var(--hover);border-color:var(--accent);color:var(--text)}
-.install-guide{max-width:min(420px,calc(100% - 32px));width:100%;border:1px solid #42516a;border-radius:16px;background:#171d2a;color:#f0f2fa;padding:0;margin:auto}
-.install-guide::backdrop{background:#000a}
-.install-guide-content{padding:24px;display:grid;gap:16px}
-.install-guide h2{font-size:20px;margin:0}
-.install-guide p{font-size:15px;line-height:1.65;margin:0}
-.install-guide .install-note{color:#aeb8c9;font-size:13px}
-.install-guide-close{width:100%;min-height:42px;background:#b8d9ff;color:#142136;border-radius:8px;font-weight:750}
-@media(display-mode:standalone){.install-app{display:none!important}.site-header{padding-top:env(safe-area-inset-top,0px)}footer{padding-bottom:env(safe-area-inset-bottom,0px)}}
+
+.dev-notes{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--accent);background:var(--surface);transition:background .16s,border-color .16s,color .16s}
+.dev-notes svg{width:18px;height:18px}
+.dev-notes:hover,.dev-notes:focus-visible{background:var(--hover);border-color:var(--accent);color:var(--text)}
+
+
+
+
+
+
+
+
 
 /* Unified brand header: one row on desktop, compact two-row stack on phones. */
 @media(max-width:600px){
@@ -104,7 +104,7 @@ body.photo-open{overflow:hidden}
   .brand-sep{font-size:11px}
   .brand-subtitle{display:none}
   .dev-notes{order:2;width:32px;height:32px;border-radius:8px;margin-left:auto}
-  .install-app{order:2;width:32px;height:32px;border-radius:8px;margin-left:6px}
+
   .header-tools{order:3;flex:1 1 100%;margin-left:0;gap:0}
   .search{width:100%;height:34px;min-width:0;padding:0 10px}
   .search svg{width:17px;height:17px}
@@ -202,10 +202,7 @@ body[data-site="tfu"] .member-heading span{color:var(--accent);font-weight:650}
 .preview-progress:hover,.preview-progress:focus-visible{height:8px}
 .preview-progress>span{display:block;height:100%;width:0;background:#ff0033;pointer-events:none}
 
-/* ---------- watch screen: IKAHIVE Android 1.0.4 structure ---------- */
-/* Source of truth: production 1.0.4 APK assets/android-compact.css +
-   assets/production-watch.css. Layout, sizes, spacing and colours follow it;
-   only the brand text and data bindings are Collab's. */
+/* ---------- watch screen ---------- */
 .watch-dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--bg);color:var(--text);overflow:hidden}
 .watch-dialog::backdrop{background:var(--bg)}
 .watch-dialog[open]{display:flex}
@@ -216,8 +213,8 @@ body[data-site="tfu"] .member-heading span{color:var(--accent);font-weight:650}
 .watch-back:active{background:#252039}
 .watch-back:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .watch-brand{font-size:16px;font-weight:600;letter-spacing:.02em;color:var(--text)}
-.watch-qa{display:none;margin-left:auto;height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;align-items:center}
-html[data-collab-qa] .watch-qa{display:inline-flex}
+
+
 .watch-stage{flex:none;display:flex;align-items:flex-start;justify-content:center;width:100%;min-width:0}
 .watch-stage .video-layout{display:block;flex:1 1 auto;min-width:0;margin:0;padding:0}
 .watch-stage .ytwrap{display:block;width:100%;height:auto;margin:0;border:0;border-radius:0;background:#000;aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate}
@@ -355,13 +352,13 @@ body[data-site="tfu"] #members .member-all .avatar{background:var(--surface)}
 }
 
 .download-app{margin-left:6px}
-.install-guide-cta{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#a8b7ff;color:#11131f;font-weight:700}
-html[data-app="1"] .install-app,html[data-app="1"] .download-app{display:none!important}
+
+
 
 @media(max-width:420px){
   .header-inner{gap:4px 6px;padding:6px 10px}
-  .dev-notes,.install-app{width:30px;height:30px;border-radius:8px}
-  .install-app{margin-left:4px}
+  .dev-notes{width:30px;height:30px;border-radius:8px}
+
   .brand-switch{gap:2px}
   .brand-switch button{font-size:12.5px;padding:4px 6px;letter-spacing:-.04em}
 }
@@ -374,10 +371,10 @@ html[data-app="1"] .install-app,html[data-app="1"] .download-app{display:none!im
 .tab,.chip,.member,.video-card,.hero-group,.group-select button,.pager-tab,.page-button,.watch-back,.seek-step,.description-toggle,.watch-keyword{touch-action:manipulation}
 .video-card{content-visibility:auto;contain-intrinsic-size:auto 320px;contain:layout paint style}
 .shorts-grid .video-card{contain-intrinsic-size:auto 430px}
-html[data-app] body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-y:none}
-html[data-app] *{-webkit-tap-highlight-color:transparent}
-html[data-app] .watch-title,html[data-app] .description-preview,html[data-app] .description-full,html[data-app] .watch-description-card,html[data-app] .card-title,html[data-app] input,html[data-app] textarea{-webkit-user-select:text;user-select:text}
-html[data-app] #download-app,html[data-app] #install-app,html[data-app] .install-app{display:none!important}
+
+
+
+
 @media (hover:none){
   .member:hover .avatar{transform:none;outline-color:var(--line)}
   .video-card:hover .thumb .image{transform:none}
@@ -388,7 +385,7 @@ html[data-app] #download-app,html[data-app] #install-app,html[data-app] .install
   .more:hover{color:var(--muted);background:none}
   .page-button:not(:disabled):hover{background:none;color:var(--muted)}
   .photo-trigger:hover img{transform:none}
-  .install-app:hover,.dev-notes:hover{background:var(--surface);border-color:var(--line);color:var(--accent)}
+  .dev-notes:hover{background:var(--surface);border-color:var(--line);color:var(--accent)}
   .tab,.chip,.member .avatar,.video-card,.hero-group,.group-select button,.page-button{transition:none}
   .tab:active,.chip:active,.page-button:active,.group-select button:active{background:var(--hover);color:var(--text)}
   .member:active .avatar{transform:scale(.96);outline-color:var(--accent)}
