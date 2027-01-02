@@ -51,7 +51,9 @@ test("회전은 액티비티를 다시 만들지 않고 물리 자세로 판정�
   assert.match(activity, /setRequestedOrientation\(restoreOrientation\)/, "닫으면 세로 기본 화면으로 되돌린다");
   assert.match(activity, /oldRequestedOrientation == ActivityInfo\.SCREEN_ORIENTATION_UNSPECIFIED[\s\S]{0,120}ActivityInfo\.SCREEN_ORIENTATION_PORTRAIT/, "기본 방향은 세로다");
   assert.match(manifest, /android:screenOrientation="portrait"/, "목록과 세로 재생 화면은 세로 고정");
-  assert.doesNotMatch(activity, /systemRotationEnabled/, "전체 화면 회전은 시스템 자동 회전 설정과 분리한다");
+  assert.match(activity, /Settings\.System\.ACCELEROMETER_ROTATION/, "시스템 회전 설정을 읽는다");
+  assert.match(activity, /selected == FullscreenRotationPolicy\.AMBIGUOUS \|\| !systemRotationEnabled\(\)/, "센서에 의한 방향 변경은 자동 회전이 켜진 경우만 허용");
+  assert.match(activity, /stableOrientationBand != band\s*\|\| !systemRotationEnabled\(\)/, "지연된 방향 변경도 시스템 설정을 다시 확인한다");
 });
 
 test("회전 정책은 32도 밴드와 실제 가로 관측 규칙을 지킨다", () => {
@@ -81,6 +83,15 @@ test("플레이어 프레임의 방향 요청은 신뢰한 출처에서만 받�
   assert.match(activity, /if \(!HOST\.equalsIgnoreCase\(origin\.getHost\(\)\)/);
   assert.match(activity, /"auto-portrait"\.equals\(mode\)/, "쇼츠는 세로 고정을 요청한다");
   assert.match(activity, /window\.CollabPager&&window\.CollabPager\.watchMode/, "전체 화면 진입 때 페이지에 다시 묻는다");
+});
+
+test("Android 13+ 뒤로 가기와 레거시 경로는 동일한 핸들러를 사용한다", () => {
+  assert.match(manifest, /android:enableOnBackInvokedCallback="true"/);
+  assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*backCallback = this::handleBack;/);
+  assert.match(activity, /registerOnBackInvokedCallback\(\s*OnBackInvokedDispatcher\.PRIORITY_DEFAULT, backCallback\)/);
+  assert.match(activity, /onBackPressed\(\) \{ handleBack\(\); \}/);
+  assert.match(activity, /unregisterOnBackInvokedCallback\(backCallback\)/);
+  assert.match(activity, /private void handleBack\(\) \{\s*if \(fullscreenView != null\) \{ hideFullscreen\(\); return; \}/);
 });
 
 test("뒤로 가기는 전체 화면을 먼저 닫고 목록 복원으로 넘긴다", () => {

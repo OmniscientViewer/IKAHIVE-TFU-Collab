@@ -34,6 +34,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
@@ -59,6 +61,7 @@ public final class MainActivity extends Activity {
     private FrameLayout contentRoot;
     private boolean offline;
     private boolean loadingRemote;
+    private OnBackInvokedCallback backCallback;
 
     /* ---------- playback fullscreen shell (ported from the IKAHIVE Android player) ---------- */
     private View fullscreenView;
@@ -266,6 +269,11 @@ public final class MainActivity extends Activity {
         } else {
             loadInitial();
         }
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
     }
     private void loadInitial() {
         // The shell ships with the APK in both lanes; content refreshes through sync.js.
@@ -471,12 +479,22 @@ public final class MainActivity extends Activity {
             return;
         }
         int selected = FullscreenRotationPolicy.selection(portraitWatch, autoLandscapeWatch, band);
-        if (selected == FullscreenRotationPolicy.AMBIGUOUS) return;
+        if (selected == FullscreenRotationPolicy.AMBIGUOUS || !systemRotationEnabled()) return;
         rotationHandler.postDelayed(() -> {
-            if (!rotationActive || fullscreenView == null || stableOrientationBand != band) return;
+            if (!rotationActive || fullscreenView == null || stableOrientationBand != band
+                    || !systemRotationEnabled()) return;
             if (FullscreenRotationPolicy.selection(portraitWatch, autoLandscapeWatch, band) != selected) return;
             applySelectedOrientation(selected);
         }, 350);
+    }
+
+    private boolean systemRotationEnabled() {
+        try {
+            return android.provider.Settings.System.getInt(getContentResolver(),
+                    android.provider.Settings.System.ACCELEROMETER_ROTATION, 1) == 1;
+        } catch (RuntimeException error) {
+            return true;
+        }
     }
 
     /** A held turn to the other band is the only signal that counts as an orientation choice. */
@@ -556,11 +574,13 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
 
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { handleBack(); }
+
+    private void handleBack() {
         if (fullscreenView != null) { hideFullscreen(); return; }
-        if (web == null) { super.onBackPressed(); return; }
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.CollabPager?window.CollabPager.back():false", result -> {
-            if ("true".equals(result)) return;
+            if (web == null || isFinishing() || isDestroyed() || "true".equals(result)) return;
             if (offline) { finish(); return; }
             if (web.canGoBack()) web.goBack(); else finish();
         });
@@ -584,6 +604,10 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            backCallback = null;
+        }
         stopRotationWatch();
         if (fullscreenView != null) hideFullscreen();
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
