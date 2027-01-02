@@ -1,7 +1,7 @@
 {
   "style.css": {
-    "token": "pwa31",
-    "sha256": "fca00e300f07209ceb79f8a218927d67d40cd55762f80fc696846ebbf13b2d55"
+    "token": "pwa32",
+    "sha256": "b8ebf933d2442cc7d662c85a73f583b3d4adc9f45237156e78a51224f2964124"
   },
   "thumb-availability.js": {
     "token": "pwa15",
@@ -28,8 +28,8 @@
     "sha256": "fc4af34de709538dc78a3e4db4073858471bef17ea1c7cf8230bd33f7330916e"
   },
   "player.js": {
-    "token": "pwa24",
-    "sha256": "d4b4e0f0655cb3d5ec91a484b2a28fc1a71ef9eee24538e5ec999498fb8d2108"
+    "token": "pwa25",
+    "sha256": "7b2122606fd32cdf88b4f90e0c0ca8885d40f3225955b4a3281e0ee32698ac08"
   },
   "embed-mode.js": {
     "token": "pwa1",

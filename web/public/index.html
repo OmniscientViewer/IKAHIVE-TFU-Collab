@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="dns-prefetch" href="//www.youtube.com">
 <link rel="dns-prefetch" href="//i.ytimg.com">
-<link rel="stylesheet" href="style.css?v=pwa31">
-<script async src="data.js?v=8bb9840efa" onload="window.dispatchEvent(new Event('collab:archive'))"></script><script defer src="thumb-availability.js?v=pwa15"></script><script defer src="pagination.js?v=pwa15"></script><script defer src="archive-filter.js?v=pwa15"></script><script defer src="content-icon-assets.js?v=pwa15"></script><script defer src="content-icons.js?v=pwa15"></script><script defer src="metadata.js?v=8bb9840efa"></script><script defer src="player.js?v=pwa24"></script><script defer src="embed-mode.js?v=pwa1"></script><script defer src="app.js?v=pwa24"></script><script defer src="sync.js?v=pwa21"></script><script defer src="install-app.js?v=pwa16"></script><script defer src="dev-notes.js?v=pwa23"></script>
+<link rel="stylesheet" href="style.css?v=pwa32">
+<script async src="data.js?v=8bb9840efa" onload="window.dispatchEvent(new Event('collab:archive'))"></script><script defer src="thumb-availability.js?v=pwa15"></script><script defer src="pagination.js?v=pwa15"></script><script defer src="archive-filter.js?v=pwa15"></script><script defer src="content-icon-assets.js?v=pwa15"></script><script defer src="content-icons.js?v=pwa15"></script><script defer src="metadata.js?v=8bb9840efa"></script><script defer src="player.js?v=pwa25"></script><script defer src="embed-mode.js?v=pwa1"></script><script defer src="app.js?v=pwa24"></script><script defer src="sync.js?v=pwa21"></script><script defer src="install-app.js?v=pwa16"></script><script defer src="dev-notes.js?v=pwa23"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner"><div class="brand-switch" role="group" aria-label="사이트 전환"><button type="button" data-site="ika" aria-pressed="true">IKAHIVE</button><span class="brand-sep" aria-hidden="true">×</span><button type="button" data-site="tfu" aria-pressed="false">TIME FOR US</button></div><span id="brand-subtitle" class="brand-subtitle">IVE · KiiiKiii</span><div class="header-tools"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><input id="search" type="search" aria-label="영상 검색" autocomplete="off"><button id="clear-search" aria-label="검색어 지우기" hidden>×</button></div></div><button id="dev-notes-open" type="button" class="dev-notes" aria-label="개발자 노트" title="개발자 노트" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.2L12 18V6L7.2 9.4z"/><path d="M16.2 9.2a4 4 0 0 1 0 5.6"/><path d="M18.8 6.9a7.4 7.4 0 0 1 0 10.2"/></svg></button><a id="download-app" class="install-app download-app" href="/download" aria-label="Android 앱 다운로드" title="Android 앱 다운로드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.6" width="10" height="18.8" rx="2.4"/><path d="M10.8 18.4h2.4"/></svg></a><button id="install-app" type="button" class="install-app" aria-label="앱 설치" title="앱 설치" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.4 10 4.6 4.5 4.6-4.5"/><path d="M5 20h14"/></svg></button></div></header>
@@ -45,28 +45,30 @@
         <div class="ytwrap" id="watch-host"><img id="watch-poster" class="watch-poster" alt="" aria-hidden="true" decoding="async" hidden><div class="watch-loading" aria-hidden="true"><span></span></div></div>
       </div>
     </div>
-    <div class="seek-bar" role="group" aria-label="10초 이동">
+    <div class="seek-bar" role="group" aria-label="재생 조절">
       <button type="button" class="seek-step" data-watch-seek="-10" aria-label="10초 뒤로"><svg class="seek-icon" viewBox="0 0 34 34" aria-hidden="true"><path d="M6.89 8.52 A13.2 13.2 0 1 0 27.11 8.52" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6.89 8.52 L6.17 14.97 L0.66 10.34 Z" fill="currentColor" stroke="none"/></svg><span class="seek-value" aria-hidden="true">10</span></button>
+      <div id="watch-resize" class="watch-resize" role="slider" tabindex="0" aria-label="플레이어 크기" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%" title="위아래로 드래그 · 두 번 터치하면 기본 크기" data-pager-block><span aria-hidden="true"></span></div>
       <button type="button" class="seek-step" data-watch-seek="10" aria-label="10초 앞으로"><svg class="seek-icon" viewBox="0 0 34 34" aria-hidden="true"><path d="M6.89 8.52 A13.2 13.2 0 1 0 27.11 8.52" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M27.11 8.52 L33.34 10.34 L27.83 14.97 Z" fill="currentColor" stroke="none"/></svg><span class="seek-value" aria-hidden="true">10</span></button>
     </div>
-    <div id="watch-error" class="playback-status" role="status" hidden>
+    <div class="watch-info" id="watch-info">
+      <div id="watch-error" class="playback-status" role="status" hidden>
       <span id="watch-error-text"></span>
       <button type="button" id="watch-retry">다시 시도</button>
       <a id="watch-error-open" class="watch-original" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
     </div>
-    <div class="watch-info">
       <div class="watch-info-body">
         <h2 id="watch-title" class="watch-title"></h2>
-        <p class="watch-meta"><span id="watch-channel" class="watch-channel"></span><span id="watch-meta-dot" class="watch-meta-dot">·</span><span id="watch-date" class="watch-date"></span><span id="watch-length-dot" class="watch-meta-dot">·</span><span id="watch-length" class="watch-date"></span></p>
-        <div id="watch-tags" class="watch-keywords"></div>
-        <section id="watch-details" class="watch-description-card">
+        <p class="watch-meta"><button type="button" id="watch-channel" class="watch-channel"></button><span id="watch-meta-dot" class="watch-meta-dot">·</span><span id="watch-date" class="watch-date"></span><span id="watch-length-dot" class="watch-meta-dot">·</span><span id="watch-length" class="watch-date"></span></p>
+        <section id="watch-details" class="watch-description-card" hidden>
           <div class="description-head">
-            <div id="watch-hash" class="watch-source-hashtags"></div>
-            <button type="button" id="watch-more" class="description-toggle" aria-expanded="false" aria-label="설명 더보기" hidden><span class="description-expand">더보기</span><span class="description-collapse">접기</span><svg class="description-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" id="watch-more" class="description-toggle" aria-expanded="false" aria-controls="watch-description-content"><span>영상 설명 및 태그</span><svg class="description-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           </div>
-          <p id="watch-desc" class="description-preview"></p>
-          <div id="watch-desc-full" class="description-full" hidden></div>
-          <p id="watch-note" class="description-note" hidden>YouTube 원본 설명은 해시태그로만 구성되어 있습니다.</p>
+          <div id="watch-description-content" class="description-content" hidden>
+            <div id="watch-tags" class="watch-keywords"></div>
+            <div id="watch-hash" class="watch-source-hashtags"></div>
+            <div id="watch-desc-full" class="description-full" hidden></div>
+            <p id="watch-note" class="description-note" hidden>YouTube 원본 설명은 해시태그로만 구성되어 있습니다.</p>
+          </div>
         </section>
       </div>
     </div>

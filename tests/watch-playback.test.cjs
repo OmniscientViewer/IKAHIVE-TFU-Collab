@@ -105,10 +105,10 @@ test("뒤로 가기는 전체 화면을 먼저 닫고 목록 복원으로 넘긴
 });
 
 test("재생 화면 마크업은 1.0.4의 헤더·무대·10초·정보·설명 카드 구조를 쓴다", () => {
-  for (const id of ["watch-close", "watch-stage", "watch-host", "watch-error", "watch-error-text", "watch-error-open", "watch-title", "watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-hash", "watch-desc", "watch-desc-full", "watch-note", "watch-more"]) {
+  for (const id of ["watch-close", "watch-stage", "watch-host", "watch-error", "watch-error-text", "watch-error-open", "watch-title", "watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-hash", "watch-desc-full", "watch-resize", "watch-description-content", "watch-note", "watch-more"]) {
     assert.ok(html.includes(`id="${id}"`), `${id} 마크업`);
   }
-  for (const cls of ["watch-head", "watch-back", "watch-brand", "watch-stage", "video-layout", "ytwrap", "seek-bar", "seek-step", "seek-icon", "seek-value", "watch-info", "watch-title", "watch-meta", "watch-channel", "watch-date", "watch-keywords", "watch-description-card", "description-head", "description-toggle", "description-preview", "description-full", "description-note", "playback-status"]) {
+  for (const cls of ["watch-head", "watch-back", "watch-brand", "watch-stage", "video-layout", "ytwrap", "seek-bar", "seek-step", "seek-icon", "seek-value", "watch-info", "watch-title", "watch-meta", "watch-channel", "watch-date", "watch-keywords", "watch-description-card", "description-head", "description-toggle", "description-content", "watch-resize", "description-full", "description-note", "playback-status"]) {
     assert.ok(html.includes(`class="${cls}"`) || html.includes(`class="${cls} `) || html.includes(` ${cls}"`) || html.includes(` ${cls} `), `${cls} 클래스`);
   }
   assert.match(html, /class="watch-back"[^>]*aria-label="뒤로 가기"/);
@@ -125,34 +125,32 @@ test("재생 화면은 로딩 스피너와 48dp 터치 영역을 유지한다", 
   assert.match(css, /\.watch-loading span\{[^}]*animation:watch-spin/);
   assert.match(css, /\.watch-dialog\.is-loading \.watch-loading\{display:grid\}/);
   assert.match(css, /@keyframes watch-spin\{to\{transform:rotate\(360deg\)\}\}/);
-  assert.match(css, /\.description-toggle::after\{content:"";position:absolute;inset:-12px -10px\}/);
+  assert.match(css, /\.description-toggle\{[^}]*min-height:48px/);
   assert.match(css, /\.playback-status button,\.watch-original\{[^}]*min-height:48px/);
 });
 
-test("1.0.4 재생 화면 CSS: 전체 화면 시트, 48dp 헤더, 폭 전체 16:9", () => {
+test("재생 화면 CSS: 고정 헤더·플레이어·가변 크기·독립 정보 스크롤", () => {
   assert.match(css, /\.watch-dialog\{position:fixed;inset:0;[^}]*width:100%[^}]*height:100%/);
-  assert.match(css, /\.watch-detail\{[^}]*display:flex;flex-direction:column[^}]*overflow-y:auto[^}]*background:var\(--bg\)/);
+  assert.match(css, /\.watch-detail\{[^}]*display:flex;flex-direction:column[^}]*overflow:hidden[^}]*background:var\(--bg\)/);
   assert.match(css, /\.watch-head\{[^}]*height:48px[^}]*min-height:48px/);
   assert.match(css, /\.watch-back\{[^}]*width:48px;height:48px[^}]*min-width:48px;min-height:48px/);
   assert.match(css, /\.watch-brand\{font-size:16px;font-weight:600/);
-  assert.match(css, /\.watch-stage \.ytwrap\{[^}]*width:100%[^}]*border-radius:0[^}]*aspect-ratio:16\/9/);
-  assert.match(css, /\.watch-dialog:not\(\.is-shorts\) \.watch-stage \.video-layout \.ytwrap\{width:min\(100%,calc\(\(100dvh - 48px - 58px/);
-  assert.match(css, /\.seek-bar\{[^}]*justify-content:center;gap:20px/);
-  assert.match(css, /\.seek-step\{[^}]*width:56px;height:48px[^}]*border-radius:8px;background:#171b2a/);
-  assert.match(css, /\.seek-icon\{[^}]*width:34px;height:34px/);
-  assert.match(css, /\.watch-info\{[^}]*padding:16px/);
+  assert.match(css, /\.watch-stage \.ytwrap\{[^}]*width:calc\(min\(100%,calc\(var\(--watch-max-h\) \* 16 \/ 9\)\) \* var\(--watch-scale\)\)[^}]*aspect-ratio:16\/9/);
+  assert.match(css, /\.seek-bar\{[^}]*justify-content:center;gap:8px/);
+  assert.match(css, /\.seek-step\{[^}]*width:48px;height:48px[^}]*border-radius:8px;background:transparent/);
+  assert.match(css, /\.seek-icon\{[^}]*width:26px;height:26px/);
+  assert.match(css, /\.watch-info\{[^}]*flex:1 1 0;min-height:0[^}]*overflow-y:auto[^}]*padding:12px/);
   assert.match(css, /\.watch-title\{font-size:16px;font-weight:600/);
   assert.match(css, /\.watch-keyword\{[^}]*height:28px[^}]*border-radius:7px[^}]*font-size:12px/);
   assert.match(css, /\.watch-description-card\{[^}]*border-radius:12px;background:#1b1e2b/);
-  assert.match(css, /\.description-preview\{[^}]*webkit-line-clamp:4/);
+  assert.match(css, /\.description-content\[hidden\]\{display:none\}/);
 });
 
 test("일반 영상은 16:9, Shorts는 9:16이며 Shorts에는 10초 바가 없다", () => {
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*aspect-ratio:9\/16/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*max-height:var\(--short-max-h\)/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.seek-bar\{display:none\}/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--watch-scale\)/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.seek-step\{display:none\}/);
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-title\{font-size:16px\}/);
-  assert.match(css, /@media \(orientation:landscape\)\{[\s\S]*?--short-landscape-h/);
 });
 
 test("공식 임베드는 자동 재생·공식 컨트롤·Shorts 루프를 쓴다", () => {
@@ -173,13 +171,27 @@ test("10초 탐색은 공식 seekTo로 보내고 반복 입력을 합친다", ()
   assert.match(player, /for\(const btn of dialog\.querySelectorAll\("\[data-watch-seek\]"\)\)/);
 });
 
-test("설명 카드는 4줄 미리보기와 더보기 토글을 쓴다", () => {
-  assert.match(player, /const long=body\.length>90\|\|body\.includes\("\\n"\)\|\|/);
-  assert.match(player, /more\.hidden=!expandable/);
-  assert.match(player, /preview\.hidden=open;\s*full\.hidden=!open;/);
+test("설명과 태그는 항상 기본 접힘이며 열면 저장 원문을 표시한다", () => {
+  assert.match(html, /id="watch-description-content" class="description-content" hidden/);
+  assert.match(player, /querySelector\("#watch-description-content"\)\.hidden=true/);
+  assert.match(player, /content\.hidden=!open/);
   assert.match(player, /more\.setAttribute\("aria-expanded",String\(open\)\)/);
   assert.match(player, /className="watch-source-hashtag"/);
-  assert.match(player, /chip\.dataset\.overflow="true"/);
+  assert.match(player, /key===channel\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(player, /chNode\.onclick=\(\)=>navigate/);
+});
+test("크기 손잡이는 포인터 캡처·키보드·50~100%·동영상 종류별 저장을 지원한다", () => {
+  assert.match(html, /id="watch-resize"[^>]*role="slider"[^>]*aria-valuemin="50"[^>]*aria-valuemax="100"/);
+  assert.match(css, /\.watch-resize\{[^}]*touch-action:none/);
+  assert.match(player, /grip\.setPointerCapture\(event\.pointerId\)/);
+  assert.match(player, /grip\.addEventListener\("pointercancel"/);
+  assert.match(player, /SIZE_MIN=50,SIZE_MAX=100/);
+  assert.match(player, /all\[sizeMode\(\)\]=watchSize/);
+  assert.match(player, /localStorage\.setItem\(SIZE_KEY/);
+  assert.match(player, /now-resizeTapAt<350/);
+  const setter=player.slice(player.indexOf("function setWatchSize("),player.indexOf("function applySavedWatchSize("));
+  assert.match(setter, /style\.setProperty\("--watch-scale"/);
+  assert.doesNotMatch(setter, /mountWatchFrame|destroyWatchFrame|\.src\s*=/);
 });
 
 test("실패 상태는 원인별로 다시 시도와 YouTube 원문 링크를 제공한다", () => {

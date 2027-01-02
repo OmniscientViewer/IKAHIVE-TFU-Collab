@@ -302,6 +302,63 @@ let savedScroll=0,watchBound=false;
    intended target, the first dispatches immediately, the rest coalesce. */
 const SEEK_COALESCE_MS=150,SEEK_SETTLE_MS=1200,SEEK_MARGIN=0.4;
 const ORIENT_KEY="collab_watch_orientation_v1";
+const SIZE_KEY="collab_watch_size_v1";
+const SIZE_MIN=50,SIZE_MAX=100;
+let watchSize=SIZE_MAX,resizeGesture=null,resizeTapAt=0;
+function sizeMode(){return current&&current.shorts?"shorts":"normal"}
+function readWatchSizes(){try{const value=JSON.parse(localStorage.getItem(SIZE_KEY)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}}
+function clampWatchSize(value){const number=Number(value);return Number.isFinite(number)?Math.max(SIZE_MIN,Math.min(SIZE_MAX,Math.round(number))):SIZE_MAX}
+function setWatchSize(value,save=false){
+  watchSize=clampWatchSize(value);
+  dialog.style.setProperty("--watch-scale",String(watchSize/100));
+  const grip=dialog.querySelector("#watch-resize");
+  grip.setAttribute("aria-valuenow",String(watchSize));
+  grip.setAttribute("aria-valuetext",watchSize+"%");
+  if(save){try{const all=readWatchSizes();all[sizeMode()]=watchSize;localStorage.setItem(SIZE_KEY,JSON.stringify(all))}catch{}}
+}
+function applySavedWatchSize(){setWatchSize(readWatchSizes()[sizeMode()]??SIZE_MAX)}
+function bindWatchResize(){
+  const grip=dialog.querySelector("#watch-resize");
+  if(!grip)return;
+  grip.addEventListener("pointerdown",event=>{
+    if(resizeGesture||!event.isPrimary||event.button!==0)return;
+    const baseHeight=host.getBoundingClientRect().height/(watchSize/100);
+    if(!(baseHeight>0))return;
+    event.preventDefault();grip.setPointerCapture(event.pointerId);
+    resizeGesture={id:event.pointerId,y:event.clientY,start:watchSize,baseHeight,moved:false};
+    grip.classList.add("is-dragging");
+  });
+  grip.addEventListener("pointermove",event=>{
+    if(!resizeGesture||event.pointerId!==resizeGesture.id)return;
+    const dy=event.clientY-resizeGesture.y;
+    if(Math.abs(dy)>4)resizeGesture.moved=true;
+    if(resizeGesture.moved)setWatchSize(resizeGesture.start+dy/resizeGesture.baseHeight*100);
+  });
+  const finish=(event,cancel=false)=>{
+    if(!resizeGesture||resizeGesture.id!==event.pointerId)return;
+    const moved=resizeGesture.moved;
+    resizeGesture=null;grip.classList.remove("is-dragging");
+    if(grip.hasPointerCapture(event.pointerId))grip.releasePointerCapture(event.pointerId);
+    if(moved){resizeTapAt=0;setWatchSize(watchSize,true);return}
+    if(cancel){resizeTapAt=0;return}
+    const now=Date.now();
+    if(resizeTapAt&&now-resizeTapAt<350){resizeTapAt=0;setWatchSize(SIZE_MAX,true)}
+    else resizeTapAt=now;
+  };
+  grip.addEventListener("pointerup",event=>finish(event));
+  grip.addEventListener("pointercancel",event=>finish(event,true));
+  grip.addEventListener("lostpointercapture",event=>finish(event,true));
+  grip.addEventListener("keydown",event=>{
+    let next;
+    if(event.key==="ArrowUp"||event.key==="ArrowRight")next=watchSize+5;
+    else if(event.key==="ArrowDown"||event.key==="ArrowLeft")next=watchSize-5;
+    else if(event.key==="Home")next=SIZE_MIN;
+    else if(event.key==="End"||event.key==="Enter"||event.key===" ")next=SIZE_MAX;
+    else return;
+    event.preventDefault();setWatchSize(next,true);
+  });
+  dialog.addEventListener("close",()=>{resizeGesture=null;resizeTapAt=0;grip.classList.remove("is-dragging")});
+}
 
 function orientationStore(){try{return JSON.parse(localStorage.getItem(ORIENT_KEY)||"{}")}catch{return{}}}
 function orientationFor(id){return orientationStore()[id]||null}
@@ -390,6 +447,7 @@ function bindWatchControls(){
   }
   const more=dialog.querySelector("#watch-more");
   if(more)more.addEventListener("click",toggleDetails);
+  bindWatchResize();
 }
 
 function setWatchError(message,code,options){
@@ -491,11 +549,12 @@ function navigate(tag){
   if(navigator(tag.kind,tag.value)!==false)requestClose();
 }
 
-/* 1.0.4 watch info: title, channel · date · duration, keyword chips, then one
-   description card holding the original hashtags and a 4-line preview. */
+/* Compact watch info: channel once; original description and tags are available on demand. */
 function fillWatch(video){
   const shorts=Boolean(video.shorts);
   dialog.classList.toggle("is-shorts",shorts);
+  applySavedWatchSize();
+  dialog.querySelector("#watch-info").scrollTop=0;
   const poster=dialog.querySelector("#watch-poster");
   if(poster){
     const src=posterUrl(video);
@@ -525,11 +584,17 @@ function fillWatch(video){
 
   const tags=dialog.querySelector("#watch-tags");
   tags.replaceChildren();
+  chNode.disabled=true;chNode.onclick=null;
   const seen=new Set();
   const add=(label,kind,color)=>{
     const key=String(label||"").trim().toLowerCase();
     if(!key||seen.has(key))return;
     seen.add(key);
+    if(key===channel.trim().toLowerCase()){
+      chNode.disabled=false;
+      chNode.onclick=()=>navigate({kind,value:label});
+      return;
+    }
     const chip=document.createElement("button");
     chip.type="button";
     chip.className="watch-keyword";
@@ -553,37 +618,28 @@ function fillWatch(video){
   const tagOnly=meta.descriptionTagOnly(text,hashtags);
   const hash=dialog.querySelector("#watch-hash");
   hash.replaceChildren();
-  hashtags.forEach((tag,index)=>{
+  hashtags.forEach(tag=>{
     const chip=document.createElement("span");
     chip.className="watch-source-hashtag";
     chip.textContent=tag;
     chip.title=tag;
-    if(index>=meta.HASHTAG_PREVIEW_LIMIT)chip.dataset.overflow="true";
     hash.append(chip);
   });
   hash.hidden=!hashtags.length;
 
   const body=tagOnly.body||"";
-  const preview=dialog.querySelector("#watch-desc");
   const full=dialog.querySelector("#watch-desc-full");
   const note=dialog.querySelector("#watch-note");
-  preview.textContent=body;
-  preview.hidden=!body;
   full.textContent=body;
-  full.hidden=true;
+  full.hidden=!body;
   note.hidden=!tagOnly.note;
 
   const card=dialog.querySelector("#watch-details");
-  const head=dialog.querySelector(".description-head");
   const more=dialog.querySelector("#watch-more");
   card.classList.remove("is-expanded");
-  const long=body.length>90||body.includes("\n")||/https?:\/\//.test(body);
-  const expandable=long||hashtags.length>meta.HASHTAG_PREVIEW_LIMIT;
-  more.hidden=!expandable;
+  dialog.querySelector("#watch-description-content").hidden=true;
   more.setAttribute("aria-expanded","false");
-  more.setAttribute("aria-label","설명 더보기");
-  if(head)head.hidden=!hashtags.length&&!expandable;
-  card.hidden=!body&&!hashtags.length&&!tagOnly.note;
+  card.hidden=!body&&!hashtags.length&&!tagOnly.note&&!tags.childNodes.length;
 
   const src=dialog.querySelector("#watch-error-open");
   if(src)src.href=watchUrl(video);
@@ -592,14 +648,11 @@ function fillWatch(video){
 function toggleDetails(){
   const card=dialog.querySelector("#watch-details");
   const more=dialog.querySelector("#watch-more");
-  const preview=dialog.querySelector("#watch-desc");
-  const full=dialog.querySelector("#watch-desc-full");
+  const content=dialog.querySelector("#watch-description-content");
   const open=!card.classList.contains("is-expanded");
   card.classList.toggle("is-expanded",open);
   more.setAttribute("aria-expanded",String(open));
-  more.setAttribute("aria-label",open?"설명 접기":"설명 더보기");
-  preview.hidden=open;
-  full.hidden=!open;
+  content.hidden=!open;
 }
 
 function doClose(){

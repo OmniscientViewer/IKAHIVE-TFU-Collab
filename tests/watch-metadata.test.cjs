@@ -75,7 +75,7 @@ test("멤버 상징색은 원본 아카이브 값을 유지한다", () => {
 
 test("재생 화면 마크업은 제목·일시·키워드·해시태그·더보기를 갖는다", () => {
   const html = read("index.html");
-  for (const id of ["watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-desc", "watch-desc-full", "watch-hash", "watch-more"]) {
+  for (const id of ["watch-channel", "watch-date", "watch-length", "watch-tags", "watch-details", "watch-description-content", "watch-desc-full", "watch-hash", "watch-more"]) {
     assert.ok(html.includes(`id="${id}"`), `${id} 유지`);
   }
 });
@@ -84,19 +84,19 @@ test("본편 화면은 1.0.4 치수(전체 폭 16:9·48dp 헤더·16px 제목)�
   const css = read("style.css");
   assert.match(css, /\.watch-dialog\{position:fixed;inset:0;[^}]*width:100%[^}]*height:100%/);
   assert.match(css, /\.watch-head\{[^}]*height:48px[^}]*min-height:48px/);
-  assert.match(css, /\.watch-stage \.ytwrap\{[^}]*width:100%[^}]*border-radius:0[^}]*aspect-ratio:16\/9/);
-  assert.match(css, /\.watch-info\{[^}]*padding:16px/);
+  assert.match(css, /\.watch-stage \.ytwrap\{[^}]*var\(--watch-scale\)[^}]*aspect-ratio:16\/9/);
+  assert.match(css, /\.watch-info\{[^}]*overflow-y:auto[^}]*padding:12px/);
   assert.match(css, /\.watch-title\{font-size:16px;font-weight:600/);
   assert.match(css, /\.watch-keyword\{[^}]*height:28px[^}]*border-radius:7px[^}]*font-size:12px/);
   assert.match(css, /\.watch-description-card\{[^}]*border-radius:12px;background:#1b1e2b/);
-  assert.match(css, /\.description-preview\{[^}]*webkit-line-clamp:4/);
-  assert.match(css, /\.description-preview,\.video-description,\.description-full\{[^}]*line-height:1\.6/);
+  assert.match(css, /\.description-content\[hidden\]\{display:none\}/);
+  assert.match(css, /\.video-description,\.description-full\{[^}]*line-height:1\.6/);
 });
 
 test("Shorts는 9:16 세로 무대를 쓰고 10초 바를 숨긴다", () => {
   const css = read("style.css");
-  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*max-height:var\(--short-max-h\)[^}]*aspect-ratio:9\/16/);
-  assert.match(css, /\.watch-dialog\.is-shorts \.seek-bar\{display:none\}/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.watch-stage \.ytwrap\{[^}]*var\(--watch-scale\)[^}]*aspect-ratio:9\/16/);
+  assert.match(css, /\.watch-dialog\.is-shorts \.seek-step\{display:none\}/);
   assert.match(css, /\.watch-dialog\.is-shorts \.watch-title\{font-size:16px\}/);
 });
 
