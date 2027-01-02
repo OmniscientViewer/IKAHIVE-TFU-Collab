@@ -75,9 +75,11 @@ test("qa.4 motion is restrained, respects reduced motion, and removes glow", () 
   assert.match(styles, /android:windowLightStatusBar">false/);
 });
 
-test("qa.4 is versionCode 5 and keeps the release lane untouched", () => {
-  assert.match(gradle, /versionNameSuffix '-qa\.4'/);
-  assert.match(gradle, /BUILD_ID", "\\"qa-1\.0\.2-5\\""/);
-  assert.match(gradle, /output\.versionCode\.set\(5\)/);
+test("recovery QA is versionCode 8 and keeps the release lane untouched", () => {
+  assert.match(gradle, /versionNameSuffix '-qa\.7-recovery'/);
+  assert.match(gradle, /BUILD_ID", "\\"qa-1\.0\.2-8-recovery\\""/);
+  assert.match(gradle, /output\.versionCode\.set\(8\)/);
+  assert.match(gradle, /output\.versionName\.set\("1\.0\.2-qa\.7-recovery"\)/);
+  assert.match(gradle, /versionCode 2\s*\n\s*versionName '1\.0\.1'/);
   assert.match(gradle, /BUILD_ID", "\\"release-1\.0\.1-2\\""/);
 });

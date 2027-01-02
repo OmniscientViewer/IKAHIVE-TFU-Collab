@@ -38,11 +38,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.qa'
-            versionNameSuffix '-qa.4'
+            versionNameSuffix '-qa.7-recovery'
             // QA and release render the same bundled shell; only the badge differs.
             buildConfigField "boolean", "LOCAL_FIRST", "true"
             buildConfigField "boolean", "QA_BUILD", "true"
-            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-5\""
+            buildConfigField "String", "BUILD_ID", "\"qa-1.0.2-8-recovery\""
         }
         release {
             minifyEnabled false
@@ -55,13 +55,13 @@ android {
     buildFeatures { buildConfig true }
 }
 
-// QA installs over the previous QA build as an update, while the official
-// release keeps the published versionCode from defaultConfig.
+// Recovery QA uses a distinct version. Updating an existing QA installation
+// also requires its signing certificate to match. Release stays unchanged.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(5)
-            output.versionName.set("1.0.2-qa.4")
+            output.versionCode.set(8)
+            output.versionName.set("1.0.2-qa.7-recovery")
         }
     }
 }

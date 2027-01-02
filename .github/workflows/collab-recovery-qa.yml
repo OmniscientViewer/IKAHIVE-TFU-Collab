@@ -1,0 +1,75 @@
+name: Collab source recovery QA only
+on:
+  push:
+    branches: [recovery/collab-native-player-20270102]
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'web/public/**'
+      - '.github/workflows/collab-recovery-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: collab-recovery-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  debug-apk:
+    if: github.ref == 'refs/heads/recovery/collab-native-player-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify shared UI and catalog contracts
+        run: node --test tests/*.test.cjs
+      - name: Provision Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Bundle archived web shell
+        run: node tools/sync-app-assets.cjs
+      - name: Build and lint debug APK only
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify package, version and debug signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          OUT=dist/recovery-qa
+          NAME=IKAHIVE-TFU-Collab-Android-1.0.2-qa.7-recovery.apk
+          mkdir -p "$OUT"
+          BADGING=$("$BT/aapt" dump badging "$APK")
+          grep -F "package: name='kr.ikahive.collab.qa' versionCode='8' versionName='1.0.2-qa.7-recovery'" <<< "$BADGING"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$OUT/signature.txt"
+          CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$OUT/signature.txt")
+          [[ "$CERT" =~ ^[0-9a-fA-F]{64}$ ]]
+          cp "$APK" "$OUT/$NAME"
+          (cd "$OUT" && sha256sum "$NAME" > "$NAME.sha256")
+          export APK_CERT="$CERT" APK_NAME="$NAME" APK_OUT="$OUT"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
+          const file = path.join(process.env.APK_OUT, process.env.APK_NAME);
+          const data = fs.readFileSync(file);
+          const info = {version:'1.0.2-qa.7-recovery',version_code:8,package:'kr.ikahive.collab.qa',build_id:'qa-1.0.2-8-recovery',source_sha:process.env.GITHUB_SHA,filename:process.env.APK_NAME,size_bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex'),cert_sha256:process.env.APK_CERT,release:false,note:'Debug-signed source recovery from qa.4; original qa.5 performance/banner and qa.6 artifacts were not recovered. Existing QA may require uninstall if the signing certificates differ.'};
+          fs.writeFileSync(path.join(process.env.APK_OUT,'app-release-qa-recovery.json'),JSON.stringify(info,null,2)+'\n');
+          console.log(JSON.stringify(info));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IKAHIVE-TFU-Collab-Android-1.0.2-qa.7-recovery
+          path: dist/recovery-qa/*
+          if-no-files-found: error
+          retention-days: 14
